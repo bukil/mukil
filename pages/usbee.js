@@ -210,7 +210,7 @@ export default function Usbee() {
       <section ref={openingRef} className={styles.chapter} aria-labelledby="visibility" data-usbee-slide>
         <div className={styles.openingContent}>
           <div className={styles.copy} data-usbee-copy>
-            <h2 id="visibility" tabIndex={-1}>Closing the warning won’t undo the unplug.</h2>
+            <h2 id="visibility" tabIndex={-1}>Closing that warning won’t undo the bad unplug.</h2>
             <p>Pull an external drive while your Mac is still writing and you could corrupt a file or lose changes that haven’t been backed up. By the time the warning appears, the cable is already out.</p>
             <p>Why should you adapt to the Mac when it could show you what it already knows? Visibility of system status means seeing what’s mounted and when it’s safe to unplug, before you reach for the cable.</p>
           </div>

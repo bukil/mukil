@@ -38,13 +38,14 @@ export default function UsbeeLaptop() {
       x2: '100%',
       y2: '78%',
     })
+    // Holospot's clear Prism foil pairs a silver mirror with a directional color band.
     metal.append(
-      svgNode('stop', { offset: '0%', 'stop-color': '#15263e' }),
-      svgNode('stop', { offset: '28%', 'stop-color': '#476788' }),
-      svgNode('stop', { offset: '45%', 'stop-color': '#aec8df' }),
-      svgNode('stop', { offset: '57%', 'stop-color': '#708eac' }),
-      svgNode('stop', { offset: '77%', 'stop-color': '#365272' }),
-      svgNode('stop', { offset: '100%', 'stop-color': '#172940' })
+      svgNode('stop', { offset: '0%', 'stop-color': '#9aa7ba' }),
+      svgNode('stop', { offset: '29%', 'stop-color': '#c7d0dd' }),
+      svgNode('stop', { offset: '47%', 'stop-color': '#e7e5fa' }),
+      svgNode('stop', { offset: '55%', 'stop-color': '#eff7fb' }),
+      svgNode('stop', { offset: '67%', 'stop-color': '#b1c8d8' }),
+      svgNode('stop', { offset: '100%', 'stop-color': '#8694a8' })
     )
     defs.append(gradient, metal)
     svg.prepend(defs)
