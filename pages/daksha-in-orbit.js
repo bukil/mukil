@@ -8,7 +8,6 @@ import { createLaxMotion } from '../components/daksha/lax-motion'
 import DakshaPreview from '../components/daksha/DakshaPreview'
 import { SCENE_ASSETS } from '../components/daksha/scene-assets.mjs'
 import CaseStudy from '../components/daksha/CaseStudy'
-import OrbitalTransition from '../components/daksha/OrbitalTransition'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
@@ -83,7 +82,6 @@ export default function DakshaInOrbit() {
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
   const assemblyInfoRef = useRef(null)
-  const orbitalRef = useRef(null)
   const controllerRef = useRef(null)
   const previewControllerRef = useRef(null)
   const sceneState = useRef({
@@ -410,7 +408,6 @@ export default function DakshaInOrbit() {
   }
 
   const sceneFrame = useCallback(frame => {
-    orbitalRef.current?.update(frame)
     const info = assemblyInfoRef.current
     if (!info || frame.mode !== 2) return
     info.querySelector('[data-assembly-part]').textContent = frame.part
@@ -549,10 +546,6 @@ export default function DakshaInOrbit() {
           <i />
         </div>
       </div>
-      <OrbitalTransition
-        controllerRef={orbitalRef}
-        enabled={modelStatus === 'ready' && motionEnabled}
-      />
       <main
         className={styles.storyContent}
         inert={assembling ? true : undefined}

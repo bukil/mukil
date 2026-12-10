@@ -1,4 +1,4 @@
-// Usage: node scripts/optimize-portfolio-images.mjs /path/to/@jsquash/jxl [--footer]
+// Usage: node scripts/optimize-portfolio-images.mjs /path/to/@jsquash/jxl [--footer | --kodeboard]
 // Uses the offline encoder only at asset-generation time.
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -23,6 +23,8 @@ await init(
 
 const footerSources = new Set(['Footer_NG.png', 'cloud1.png', 'cloud2.png'])
 const footerOnly = process.argv[3] === '--footer'
+const kodeboardOnly = process.argv[3] === '--kodeboard'
+const kodeboardSource = 'images/works/kodeboard.png'
 const raster = /\.(?:png|jpe?g|webp)$/i
 const folders = [
   'images/home',
@@ -36,7 +38,6 @@ const folders = [
 ]
 const sources = [
   'images/works/c2cf.png',
-  'images/works/kodeboard.png',
   'images/works/Space.jpg',
   'images/works/aih.png',
   'images/chatgpt-base.jpg',
@@ -49,7 +50,7 @@ const sources = [
   'mukil/NG3.jpeg',
   ...footerSources
 ]
-for (const folder of footerOnly ? [] : folders) {
+for (const folder of footerOnly || kodeboardOnly ? [] : folders) {
   const names = await fs.readdir(path.join('public', folder))
   for (const name of names) {
     if (
@@ -64,7 +65,7 @@ for (const folder of footerOnly ? [] : folders) {
 const destination = 'public/images/optimized'
 await fs.mkdir(destination, { recursive: true })
 const manifestPath = 'lib/portfolio-image-assets.mjs'
-const manifest = footerOnly
+const manifest = footerOnly || kodeboardOnly
   ? { ...(await import('../lib/portfolio-image-assets.mjs')).portfolioImages }
   : {}
 const store = async (data, ext) => {
@@ -77,7 +78,52 @@ const store = async (data, ext) => {
 let originalBytes = 0
 let jxlBytes = 0
 let fallbackBytes = 0
-for (const source of [...(footerOnly ? footerSources : new Set(sources))].sort()) {
+
+// Keep the native width of the long artwork and decode it a section at a time.
+if (!footerOnly) {
+  const file = path.join('public', kodeboardSource)
+  originalBytes += (await fs.stat(file)).size
+  const image = sharp(file)
+  const { width, height } = await image.metadata()
+  const assetKey = '/' + kodeboardSource
+  delete manifest[assetKey]
+  for (const key of Object.keys(manifest))
+    if (key.startsWith(assetKey + '#')) delete manifest[key]
+
+  const stripHeight = 4096
+  for (let top = 0; top < height; top += stripHeight) {
+    const rows = Math.min(stripHeight, height - top)
+    const { data, info } = await image.clone()
+      .extract({ left: 0, top, width, height: rows })
+      .toColourspace('srgb')
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
+    const jxl = await encode(
+      {
+        data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength),
+        width,
+        height: rows
+      },
+      { quality: 94, effort: 5 }
+    )
+    const webp = await sharp(data, { raw: info })
+      .webp({ quality: 94, alphaQuality: 100, smartSubsample: true })
+      .toBuffer()
+    const [preferred, fallback] = await Promise.all([
+      store(Buffer.from(jxl), 'jxl'),
+      store(webp, 'webp')
+    ])
+    jxlBytes += jxl.byteLength
+    fallbackBytes += webp.length
+    const number = String(top / stripHeight + 1).padStart(2, '0')
+    manifest[assetKey + '#panel-' + number] = [preferred, fallback, width, rows]
+  }
+  console.log(`Kodeboard: ${width} × ${height} at native resolution`)
+}
+
+const selectedSources = kodeboardOnly ? [] : footerOnly ? footerSources : new Set(sources)
+for (const source of [...selectedSources].sort()) {
   const url = '/' + source.split('/').map(encodeURIComponent).join('/')
   const file = path.join('public', source)
   const stat = await fs.stat(file).catch(error => {

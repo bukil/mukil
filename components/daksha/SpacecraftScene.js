@@ -1017,32 +1017,12 @@ export default function SpacecraftScene({
         mount.dataset.visibleParts = String(
           parts.filter(item => item.node.visible).length
         )
-        const center = rig
-          .getWorldPosition(new THREE.Vector3())
-          .project(viewCamera)
         if (!warming) onFrame?.({
           ...modeFrame,
           assemblyProgress,
           anchor,
-          center: [
-            ((center.x + 1) * viewport.width) / 2,
-            ((1 - center.y) * viewport.height) / 2
-          ],
           width: viewport.width,
           height: viewport.height
-        })
-      }
-      if (story && !modeFrame && !warming) {
-        const center = rig
-          .getWorldPosition(new THREE.Vector3())
-          .project(viewCamera)
-        onFrame?.({
-          mode: -1,
-          chapter: chapterPosition,
-          center: [
-            ((center.x + 1) * viewport.width) / 2,
-            ((1 - center.y) * viewport.height) / 2
-          ]
         })
       }
       renderCount++

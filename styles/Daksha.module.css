@@ -1288,23 +1288,6 @@
 .caseHeading p {
   text-wrap: pretty;
 }
-.orbitalTransition {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: min(62vw, 720px);
-  aspect-ratio: 1;
-  z-index: 1;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(var(--orbit-x, 0px), var(--orbit-y, 0px), 0)
-    translate(-50%, -50%) perspective(900px) rotateX(64deg) rotateZ(-18deg);
-}
-.orbitalTransition svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
 @media (max-width: 759px) {
   .hero h1 {
     font-size: clamp(3.1rem, 0.5rem + 12vw, 5.7rem);
@@ -1313,16 +1296,7 @@
   .caseHeading {
     background: linear-gradient(90deg, #02050be8, #02050b9c 78%, #02050b00);
   }
-  .orbitalTransition {
-    width: 96vw;
-  }
 }
-@media (prefers-reduced-motion: reduce) {
-  .orbitalTransition {
-    display: none;
-  }
-}
-
 
 .previewCanvas {
   z-index: 2;

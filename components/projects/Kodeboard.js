@@ -1,8 +1,14 @@
 import PortfolioImage from '../PortfolioImage'
+import { portfolioImages } from '../../lib/portfolio-image-assets.mjs'
+
 import React, { useRef, useEffect } from 'react';
-import { Image, Text, Box } from '@chakra-ui/react';
+import { Text, Box } from '@chakra-ui/react';
 import StandardModal from '../ui/Modal';
 import gsap from 'gsap';
+
+const artworkPanels = Object.keys(portfolioImages)
+  .filter(src => src.startsWith('/images/works/kodeboard.png#panel-'))
+  .sort()
 
 const KodeboardModal = ({ isOpen, onClose }) => {
   const textRef = useRef(null);
@@ -50,13 +56,18 @@ const KodeboardModal = ({ isOpen, onClose }) => {
         <Text fontSize={24} fontWeight={'hairline'} color="gray.700" mb={6}>
           Discover the innovative Kode/Board concept, a multi-layer clipboard at your fingertips.
         </Text>
-        <Image as={PortfolioImage}
-          src="/images/works/kodeboard.png"
-          alt="Kodeboard Project"
-          width="100%"
-          borderRadius="lg"
-          mb={6}
-        />
+        <Box borderRadius="lg" mb={6} overflow="hidden">
+          {artworkPanels.map((src, index) => (
+            <PortfolioImage
+              key={src}
+              src={src}
+              alt={index === 0 ? 'Kode/Board project case study' : ''}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              style={{ display: 'block', width: '100%', height: 'auto' }}
+            />
+          ))}
+        </Box>
       </Box>
     </StandardModal>
   );
