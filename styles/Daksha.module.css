@@ -66,7 +66,6 @@
   transform: none;
 }
 .globalStage {
-  --stage-reveal: 0;
   position: fixed;
   inset: 0;
   z-index: 0;
@@ -84,8 +83,6 @@
   z-index: 1;
   cursor: grab;
   touch-action: pan-y;
-  opacity: var(--stage-reveal);
-  will-change: opacity;
 }
 .canvas:active {
   cursor: grabbing;
@@ -102,8 +99,6 @@
   top: 50%;
   transform: translate(-50%, -50%);
   z-index: 2;
-  opacity: var(--stage-reveal);
-  will-change: opacity;
 }
 .poster img {
   display: block;
@@ -1062,17 +1057,17 @@
 .loadingScreen[data-exiting='true'] {
   pointer-events: none;
   overflow: hidden;
-  animation: dakshaSpaceReveal 1.8s cubic-bezier(.4, 0, .18, 1) both;
+  animation: dakshaSpaceReveal .55s cubic-bezier(.4, 0, .18, 1) both;
 }
 .loadingScreen[data-exiting='true']::after {
   content: '';
   position: absolute;
   inset: -25% -20%;
   background: radial-gradient(ellipse 100% 76% at 32% 110%, #152c50 46%, #29629a 55%, #86ceef 61%, #e9f8ff 63%, #ffcb94 64%, #7789ae 66%, #2e50817a 71%, transparent 80%);
-  animation: dakshaHorizonRise 1.8s cubic-bezier(.42, 0, .22, 1) both;
+  animation: dakshaHorizonRise .55s cubic-bezier(.42, 0, .22, 1) both;
 }
 .loadingScreen[data-exiting='true'] .loadingCard {
-  animation: dakshaCardRecede .85s ease-in both;
+  animation: dakshaCardRecede .35s ease-in both;
 }
 @keyframes dakshaSpaceReveal {
   0%, 18% { opacity: 1; }
@@ -1149,13 +1144,6 @@
   padding: 12px 22px;
   margin-top: 24px;
   cursor: pointer;
-}
-.storyPage[data-loading='true'] > :not(.loadingScreen) {
-  visibility: hidden;
-}
-:global(body):has(.storyPage[data-loading='true'])
-  :global([data-site-navigation]) {
-  visibility: hidden;
 }
 .wordMask {
   display: inline-block;
@@ -1336,6 +1324,21 @@
   }
 }
 
-.storyPage[data-poster='true'] .headsetChapter,
-.storyPage[data-poster='true'] .flightChapter { min-height: 1px; }
-.storyPage[data-poster='true'] .hero { min-height: 100svh; }
+
+.previewCanvas {
+  z-index: 2;
+}
+
+.globalStage > .canvas[data-ready='false'],
+.previewCanvas canvas[data-ready='false'] {
+  visibility: hidden;
+}
+
+:global(html):has(.storyPage[data-loading='true']),
+:global(body):has(.storyPage[data-loading='true']) {
+  overflow: hidden;
+}
+.storyPage[data-loading='true'] > :not(.loadingScreen),
+:global(body):has(.storyPage[data-loading='true']) :global([data-site-navigation]) {
+  visibility: hidden;
+}

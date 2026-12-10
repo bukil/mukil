@@ -1,10 +1,11 @@
-// Match the canvas and HDR buffers; cap total pixels for larger phone/tablet screens.
-export function renderQuality(width, height, deviceRatio = 1) {
+// Bound full-screen HDR passes by pixel count, even on high-DPI displays.
+export function renderQuality(width, height, deviceRatio = 1, lightweight = false) {
   const mobile = width < 760 || (height < 600 && width < 1200)
+  const pixelBudget = lightweight ? 720000 : 1600000
   const pixelRatio = Math.min(
     Math.max(1, deviceRatio),
-    mobile ? 1.55 : 1.65,
-    Math.sqrt(2200000 / Math.max(1, width * height))
+    lightweight ? 1 : mobile ? 1.25 : 1.5,
+    Math.sqrt(pixelBudget / Math.max(1, width * height))
   )
   return { pixelRatio }
 }

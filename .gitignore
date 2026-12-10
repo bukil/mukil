@@ -39,6 +39,7 @@ next-env.d.ts
 !package.json
 !package-lock.json
 !components/daksha/project-assets.json
+!public/models/optimized/preview-*.json
 !tsconfig.json
 !next.config.js
 !vercel.json

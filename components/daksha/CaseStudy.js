@@ -26,7 +26,8 @@ function ProjectFigure({ name, alt, caption, className = '', wide = false }) {
         width={asset.width}
         height={asset.height}
         alt={alt}
-        loading="lazy"
+        loading="eager"
+        fetchPriority="low"
         decoding="async"
       />
       {caption && <figcaption>{caption}</figcaption>}

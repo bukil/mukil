@@ -131,6 +131,11 @@ export default function SpacecraftScene({
     let lastDiagnostics = -Infinity
     let model
     let solarRig
+    const story = variant === 'story'
+    const lightweight = story && prefersLightweightGraphics()
+    let sceneLoaded = false
+    let firstFrame = true
+    let shaderFailed = false
     let warming = false
     let keyLight
     // Three dynamic point lights fired only during orbital flight.
@@ -314,14 +319,10 @@ export default function SpacecraftScene({
         LEARNING_PARTS[profile.focusTo] === part ? 1 : 0,
         profile.focusMix
       )
-    const render = () => {
-      frame = 0
-      if (disposed || !renderer || (!warming && (!visible || document.hidden)))
-        return
+    const renderScene = () => {
       let modeFrame
       let modeEmphasis
       let assemblyProgress = 1
-      const story = variant === 'story'
       const storyProfile = story ? profileFor() : null
       const chapterPosition = stateRef.current.chapter || 0
       rainbowGlassUniform.value = story
@@ -334,7 +335,7 @@ export default function SpacecraftScene({
         ? flightForChapter(chapterPosition, stateRef.current.reducedMotion)
         : { blend: 0, speed: 0, stretch: 0 }
       const now = performance.now()
-      if (flight.speed > 0 && !warming) {
+      if (!warming && flight.speed > 0) {
         if (lastFlightTime)
           flightTime +=
             Math.min(0.04, (now - lastFlightTime) / 1000) * flight.speed
@@ -345,7 +346,7 @@ export default function SpacecraftScene({
       flightEffect?.update(flight, flightTime, chapterPosition, viewport.height)
       const pageRoot = mount.closest('[data-motion]')
       const flightActive = String(flight.blend > 0.01)
-      if (pageRoot && pageRoot.dataset.flight !== flightActive)
+      if (!warming && pageRoot && pageRoot.dataset.flight !== flightActive)
         pageRoot.dataset.flight = flightActive
       const experienceMix = story
         ? experienceBlendForChapter(
@@ -649,10 +650,10 @@ export default function SpacecraftScene({
       const batteryBank = parts.find(item => item.key === BATTERY_PART)
       if (batteryBank && assembling && assemblyProgress < BATTERY_LAYOUT.appear)
         batteryBank.node.visible = false
-      if (batteryBank && !warming && !interactive)
+      if (batteryBank && !interactive)
         batteryBank.node.visible =
           ghostUniform.value > 0.03 || (storyProfile?.explode || 0) > 0.03
-      if (batteryBank && !warming && modeFrame?.mode === 0)
+      if (batteryBank && modeFrame?.mode === 0)
         batteryBank.node.visible = false
       const solarDeployment = assembling
         ? easeRange(assemblyProgress, 0.86, 1)
@@ -974,23 +975,27 @@ export default function SpacecraftScene({
         headsetPortal.render(renderer, scene, viewCamera, rig.position)
       } else if (composer) {
         // Base bloom 0.14; swell to 1.1 at peak flight stretch for extreme glow.
+        depthOfField.enabled = !lightweight || flight.blend > 0.001
+        bloom.enabled = !lightweight || flight.blend > 0.001 || rainbowGlassUniform.value > 0.002
         bloom.strength = 0.14 + 0.96 * flight.stretch
         bloom.radius = THREE.MathUtils.lerp(0.35, 0.72, flight.stretch)
         bloom.threshold = THREE.MathUtils.lerp(2.8, 0.55, flight.stretch)
-        viewCamera.updateMatrixWorld()
-        depthOfField.updateFocus(composer.readBuffer, viewCamera, rig)
+        if (depthOfField.enabled) {
+          viewCamera.updateMatrixWorld()
+          depthOfField.updateFocus(composer.readBuffer, viewCamera, rig)
+        }
         composer.render()
         const foilReveal =
           easeRange(chapterPosition, STORY_INDEX.spacecraft + 0.45, STORY_INDEX.spacecraft + 0.78) *
           (1 - easeRange(chapterPosition, STORY_INDEX.inside + 0.18, STORY_INDEX.inside + 0.55))
-        const foilTarget = foilReady && !warming && !interactive
+        const foilTarget = foilReady && !interactive
           ? 0.94 * foilReveal * (1 - THREE.MathUtils.smoothstep(projectionBlend, 0, 0.24)) *
             (1 - THREE.MathUtils.smoothstep(rainbowGlassUniform.value, 0, 0.3))
           : 0
         const delta = Math.min(0.05, (now - (lastRenderTime ?? now - 16)) / 1000)
         lastRenderTime = now
         foilOpacity = THREE.MathUtils.damp(foilOpacity, foilTarget, 12, delta)
-        if (!warming && foilOpacity > 0.01) {
+        if (foilOpacity > 0.01) {
           // The base pass already updated the shadow maps for this frame.
           const updateShadows = renderer.shadowMap.autoUpdate
           renderer.shadowMap.autoUpdate = false
@@ -1000,7 +1005,7 @@ export default function SpacecraftScene({
             renderer.shadowMap.autoUpdate = updateShadows
           }
         }
-        if (!warming && Math.abs(foilOpacity - foilTarget) > 0.01) invalidate()
+        if (Math.abs(foilOpacity - foilTarget) > 0.01) invalidate()
       } else renderer.render(scene, viewCamera)
       if (modeFrame) {
         if (story && !warming) stateRef.current.onStoryFrame?.(modeFrame)
@@ -1032,18 +1037,17 @@ export default function SpacecraftScene({
         const center = rig
           .getWorldPosition(new THREE.Vector3())
           .project(viewCamera)
-        if (!warming)
-          onFrame?.({
-            ...modeFrame,
-            assemblyProgress,
-            anchor,
-            center: [
-              ((center.x + 1) * viewport.width) / 2,
-              ((1 - center.y) * viewport.height) / 2
-            ],
-            width: viewport.width,
-            height: viewport.height
-          })
+        if (!warming) onFrame?.({
+          ...modeFrame,
+          assemblyProgress,
+          anchor,
+          center: [
+            ((center.x + 1) * viewport.width) / 2,
+            ((1 - center.y) * viewport.height) / 2
+          ],
+          width: viewport.width,
+          height: viewport.height
+        })
       }
       if (story && !modeFrame && !warming) {
         const center = rig
@@ -1125,23 +1129,50 @@ export default function SpacecraftScene({
           mount.dataset.earth = storyProfile.earth.toFixed(3)
         }
       }
-      if (flight.speed > 0.001 && !warming) invalidate()
+      if (flight.speed > 0.001 || (headsetPortal?.active && chapterPosition >= 1.08 &&
+        !stateRef.current.reducedMotion)) invalidate()
+    }
+    const render = () => {
+      frame = 0
+      if (disposed || shaderFailed || !sceneLoaded || !visible || document.hidden) return
+      try {
+        renderScene()
+        if (shaderFailed) return
+        if (firstFrame) {
+          firstFrame = false
+          mount.dataset.ready = 'true'
+          onProgress?.(100)
+          onReady()
+        }
+      } catch {
+        shaderFailed = true
+        onError()
+      }
     }
     const invalidate = () => {
-      if (!disposed && !frame && visible && !document.hidden)
+      if (!disposed && !shaderFailed && sceneLoaded && !frame && visible && !document.hidden)
         frame = requestAnimationFrame(render)
     }
 
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true,
+        antialias: !story,
         powerPreference: 'high-performance'
       })
+      if (story && !renderer.extensions.has('EXT_color_buffer_float')) {
+        throw new Error('Daksha HDR rendering is unavailable')
+      }
+      renderer.debug.onShaderError = () => {
+        if (disposed || shaderFailed) return
+        shaderFailed = true
+        onError()
+      }
       quality = renderQuality(
         mount.clientWidth,
         mount.clientHeight,
-        window.devicePixelRatio || 1
+        window.devicePixelRatio || 1,
+        lightweight
       )
       renderer.setPixelRatio(quality.pixelRatio)
       renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -1189,7 +1220,7 @@ export default function SpacecraftScene({
           scene,
           invalidate,
           manager,
-          mount.clientWidth < 760
+          lightweight || mount.clientWidth < 760
         )
         // Bloom blends back into the scene buffer. Multisample resolves discard
         // that buffer's color attachment, so an in-place bloom blend can replace
@@ -1265,10 +1296,10 @@ export default function SpacecraftScene({
         camera.aspect = width / height
         camera.position.z = width < 760 ? 9.7 : width < 1150 ? 10 : 8.8
         camera.updateProjectionMatrix()
-        quality = renderQuality(width, height, window.devicePixelRatio || 1)
+        quality = renderQuality(width, height, window.devicePixelRatio || 1, lightweight)
         renderer.setPixelRatio(quality.pixelRatio)
         renderer.setSize(width, height)
-        headsetPortal?.resize(width, height, quality.pixelRatio)
+        headsetPortal?.resize(width, height, quality.pixelRatio * 0.75)
         composer?.setPixelRatio(quality.pixelRatio)
         composer?.setSize(width, height)
         invalidate()
@@ -1325,7 +1356,7 @@ export default function SpacecraftScene({
             headsetPortal.resize(
               mount.clientWidth,
               mount.clientHeight,
-              quality.pixelRatio
+              quality.pixelRatio * 0.75
             )
           }
           solarRig = prepareFinalSatellite(gltf.scene)
@@ -1517,43 +1548,44 @@ export default function SpacecraftScene({
               }
             }
           })
-          if (variant === 'story' && !prefersLightweightGraphics()) {
-            const { Holo } = await import('../c2c/holospot/holo')
-            if (disposed) return
-            const foilParts = model.children.filter(part =>
-              part.getObjectByProperty('isMesh', true)
-            )
-            const finishes = [
-              { material: 'prism', settings: { 'prism.pattern': 'linear', 'prism.sigTheta': 0.9 } },
-              { material: 'shatter', settings: { 'shatter.size': 1.2, 'shatter.jitter': 1 } },
-              { material: 'nebula', settings: { 'nebula.size': 105, 'nebula.starSize': 350 } },
-              { material: 'sparkle', settings: { 'sparkle.size': 170, 'sparkle.irregularity': 0.95 } },
-              { material: 'vortex', settings: { 'vortex.bands': 0, 'vortex.waviness': 0.5 } },
-              { material: 'volume', settings: {
-                'volume.subject': '/c2c/holospot/holo3d/chip.sdf',
-                'volume.type': 'rainbow',
-                'volume.slit': 18
-              } },
-              { material: 'emboss' }
-            ]
-            foilRenderer = new Holo(renderer, {
-              compose: 'over',
-              quality: 'low',
-              settings: { 'bump.map': 'none', 'studio.preset': 'softbox' }
-            })
-            foilParts.forEach((part, index) => {
-              foilRenderer.apply(part, {
-                sizeMm: 90,
-                scene: false,
-                ...finishes[index % finishes.length]
+          const foilAssets = story && !lightweight
+            ? import('../c2c/holospot/holo').then(({ Holo }) => {
+              if (disposed || shaderFailed) return
+              const foilParts = model.children.filter(part =>
+                part.getObjectByProperty('isMesh', true)
+              )
+              const finishes = [
+                { material: 'prism', settings: { 'prism.pattern': 'linear', 'prism.sigTheta': 0.9 } },
+                { material: 'shatter', settings: { 'shatter.size': 1.2, 'shatter.jitter': 1 } },
+                { material: 'nebula', settings: { 'nebula.size': 105, 'nebula.starSize': 350 } },
+                { material: 'sparkle', settings: { 'sparkle.size': 170, 'sparkle.irregularity': 0.95 } },
+                { material: 'vortex', settings: { 'vortex.bands': 0, 'vortex.waviness': 0.5 } },
+                { material: 'volume', settings: {
+                  'volume.subject': '/c2c/holospot/holo3d/chip.sdf',
+                  'volume.type': 'rainbow',
+                  'volume.slit': 18
+                } },
+                { material: 'emboss' }
+              ]
+              foilRenderer = new Holo(renderer, {
+                compose: 'over',
+                quality: 'low',
+                settings: { 'bump.map': 'none', 'studio.preset': 'softbox' }
               })
-            })
-            foilRenderer.ready().then(() => {
-              if (disposed) return
-              foilReady = true
-              invalidate()
-            }).catch(() => foilRenderer.dispose())
-          }
+              const finishesReady = foilParts.map((part, index) =>
+                foilRenderer.apply(part, {
+                  sizeMm: 90,
+                  scene: false,
+                  ...finishes[index % finishes.length]
+                }).ready
+              )
+              return Promise.all(finishesReady).then(() => {
+                if (disposed) return
+                foilReady = true
+                invalidate()
+              }).catch(() => foilRenderer.dispose())
+            }).catch(() => foilRenderer?.dispose())
+            : undefined
           originalMaterials.forEach(material => material.dispose())
           // A restrained x-ray pass reveals inner layers beneath the blue outlines.
           surfaceMaterials.forEach(material => {
@@ -1653,64 +1685,34 @@ export default function SpacecraftScene({
             fitMeshes.push(node)
           })
           assemblyGuides.build()
-          try {
-            await resourcesReady
-            if (disposed) return
-            if (resourceError) throw new Error('A scene texture failed to load')
-            warming = true
-            cancelAnimationFrame(frame)
-            onProgress?.(68)
-            // The alpha-capable shader is shared by solid and x-ray views.
-            const textures = new Set()
-            surfaceMaterials.forEach(material => {
-              for (const value of Object.values(material))
-                if (value?.isTexture) textures.add(value)
-            })
-            textures.forEach(texture => renderer.initTexture(texture))
-            // Compile the guide material too, without drawing later chapters.
-            assemblyGuides.lines.visible = true
-            const previousTarget = renderer.getRenderTarget()
-            // The world is drawn into linear HDR targets in both VR and the
-            // composer. Compile for that target instead of a second screen variant.
-            if (composer) renderer.setRenderTarget(composer.renderTarget1)
-            try {
-              await renderer.compileAsync(scene, camera)
-            } finally {
-              renderer.setRenderTarget(previousTarget)
-              assemblyGuides.lines.visible = false
+          await Promise.all([resourcesReady, foilAssets])
+          if (disposed) return
+          if (resourceError) throw new Error('A scene texture failed to load')
+          if (story) {
+            const warmFrame = chapter => {
+              const previous = stateRef.current
+              stateRef.current = { ...previous, chapter, interactive: false, reducedMotion: false }
+              warming = true
+              try {
+                renderScene()
+              } finally {
+                warming = false
+                stateRef.current = previous
+              }
             }
-            if (disposed) return
-            await headsetPortal?.prepare(renderer)
-            if (disposed) return
-            const saved = { ...stateRef.current }
-            // Two representative renders upload geometry and warm the lens and
-            // post-processing paths. Later chapters reuse the same shader code.
-            const samples =
-              variant === 'story'
-                ? [
-                    { chapter: 1.65, interactive: false },
-                    { chapter: 2.45, interactive: false },
-                    { chapter: STORY_INDEX.spacecraft + 0.55, interactive: false }
-                  ]
-                : [{ progress: 0.35 }]
-            for (let i = 0; i < samples.length; i++) {
-              Object.assign(stateRef.current, samples[i])
-              render()
-              onProgress?.(74 + ((i + 1) / samples.length) * 24)
-              await new Promise(resolve => requestAnimationFrame(resolve))
-              if (disposed) return
-            }
-            Object.assign(stateRef.current, saved)
-            lastAssembly = false
-            render()
-            warming = false
-            mount.dataset.ready = 'true'
-            onProgress?.(100)
-            onReady()
-          } catch {
-            warming = false
-            if (!disposed) onError()
+            onProgress?.(72)
+            await new Promise(resolve => requestAnimationFrame(resolve))
+            if (disposed || shaderFailed) return
+            warmFrame(1.65)
+            onProgress?.(84)
+            await new Promise(resolve => requestAnimationFrame(resolve))
+            if (disposed || shaderFailed) return
+            warmFrame(STORY_INDEX.flight + 0.45)
+            if (shaderFailed) return
+            onProgress?.(95)
           }
+          sceneLoaded = true
+          invalidate()
         })
         .catch(() => {
           if (!disposed) onError()
@@ -1868,6 +1870,7 @@ export default function SpacecraftScene({
     <div
       ref={mountRef}
       data-variant={variant}
+      data-ready="false"
       className={styles.canvas}
       tabIndex={0}
       role="group"

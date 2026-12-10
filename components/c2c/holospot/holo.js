@@ -42507,7 +42507,11 @@ var Tl = class {
 		r.autoClear = !1, this.cubeCam.update(r, this.scene), this.envRT = this.pmrem.fromCubemap(this.cubeRT.texture, this.envRT), this.envRT.texture.name = "studioPMREM", r.autoClear = a, r.setRenderTarget(i), this.last = { ...e }, this.lastMs = performance.now() - t;
 	}
 	apply(e, t = 1) {
-		e.uEnv && (e.uEnv.value = this.envRT ? this.envRT.texture : null), e.uEnvMaxLod && (e.uEnvMaxLod.value = this.maxLod), e.uEnvIntensity && (e.uEnvIntensity.value = t);
+		// The shader samples a cube. Older Three releases return a 2D CubeUV PMREM.
+		const filteredCube = this.envRT?.texture.isCubeTexture;
+		if (e.uEnv) e.uEnv.value = this.envRT ? (filteredCube ? this.envRT.texture : this.cubeRT.texture) : null;
+		if (e.uEnvMaxLod) e.uEnvMaxLod.value = filteredCube ? this.maxLod : 0;
+		if (e.uEnvIntensity) e.uEnvIntensity.value = t;
 	}
 	dispose() {
 		this.cubeRT.dispose(), this.envRT?.dispose(), this.envRT = null, this.pmrem.dispose(), this.material.dispose(), this.box.geometry.dispose();
