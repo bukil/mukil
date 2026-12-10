@@ -62,7 +62,7 @@ const displayFont = localFont({
 
 const headlineFont = localFont({
   src: '../public/fonts/Cosmic-Regular.otf',
-  weight: '800',
+  weight: '400',
   variable: '--daksha-headline',
   display: 'swap'
 })

@@ -47,7 +47,9 @@
   font-family: var(--daksha-headline), var(--daksha-display), 'GT Walsheim', sans-serif;
   font-weight: 900;
   font-synthesis: weight;
-  letter-spacing: 0;
+  -webkit-text-stroke: 2px currentColor;
+  paint-order: stroke fill;
+  letter-spacing: 0.05em;
   text-wrap: balance;
   line-height: 1.04;
 }
