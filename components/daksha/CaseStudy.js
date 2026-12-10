@@ -1,3 +1,4 @@
+import PortfolioImage from '../PortfolioImage'
 import styles from '../../styles/Daksha.module.css'
 import ExperienceModes from './ExperienceModes'
 import RevealWords from './RevealWords'
@@ -7,8 +8,8 @@ function ProjectFigure({ name, alt, caption, className = '', wide = false }) {
   const asset = assets[name]
   return (
     <figure className={`${styles.projectFigure} ${className}`} data-case-reveal>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+
+      <PortfolioImage
         src={asset.src}
         srcSet={
           asset.variants.length

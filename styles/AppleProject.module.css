@@ -80,7 +80,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url('/images/apple-project/fine-grain.png') repeat,
+  background: var(--grain-image) repeat,
     linear-gradient(100deg, #ffffffb3, #ffffff61 44%, transparent 79%);
 }
 
@@ -92,5 +92,15 @@
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: url('/images/apple-project/fluted-pearl.webp') center / cover;
+  background: var(--fluted-image) center / cover;
+}
+
+@supports (background-image: image-set(url("") type("image/jxl"))) {
+  .heroMaterial::after {
+    background-image: var(--grain-image-set, var(--grain-image)),
+      linear-gradient(100deg, #ffffffb3, #ffffff61 44%, transparent 79%);
+  }
+  .page section figure[data-fluted] span {
+    background-image: var(--fluted-image-set, var(--fluted-image));
+  }
 }

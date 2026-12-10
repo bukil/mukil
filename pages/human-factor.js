@@ -1,3 +1,4 @@
+import PortfolioImage from '../components/PortfolioImage'
 import styled from '@emotion/styled'
 import { Image } from '@chakra-ui/react'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -412,7 +413,9 @@ A user centric study conducted through controlled experimental testing in digita
               const src = `/${ASSET_FOLDER}/${encodeURIComponent(it.file)}`
               return (
                 <ThumbWrap key={it.file} data-index={idx} ref={(el) => (itemRefs.current[idx] = el)}>
-                  <Image
+                  <Image as={PortfolioImage}
+                    loading="lazy"
+                    decoding="async"
                     src={src}
                     alt={it.title}
                     width="100%"
@@ -445,7 +448,7 @@ A user centric study conducted through controlled experimental testing in digita
                   transition={{ ease: 'linear', duration: 0 }}
                   style={{ position: 'fixed', right: '59%', width: 320, bottom: 0, zIndex: 60, pointerEvents: 'none', transformOrigin: '50% 100%' }}
                 >
-                  <Image src={'/hfid/phone.svg'} alt="phone" width="320px" height={'auto'} style={{ display: 'block' }} />
+                  <Image as={PortfolioImage} src={'/hfid/phone.svg'} alt="phone" width="320px" height={'auto'} style={{ display: 'block' }} />
                 </motion.div>
           </RightPane>
         </Grid>

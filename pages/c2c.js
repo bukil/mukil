@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
+import PortfolioImage from '../components/PortfolioImage'
+import { webpImage } from '../lib/portfolio-images.mjs'
 import Head from 'next/head'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
@@ -227,7 +229,7 @@ export default function C2C() {
             <p>Maybe it’s time we got a little more hands-on.</p>
           </div>
           <div className={styles.heroObject}>
-            <img
+            <PortfolioImage
               src="/images/c2c/prototype.webp"
               alt="C2C cube prototype with an onboard display and tactile buttons"
               width="1200"
@@ -298,7 +300,7 @@ export default function C2C() {
             <video
               ref={videoRef}
               data-src="/6502.mp4"
-              poster="/images/c2c/report-7-0.webp"
+              poster={webpImage('/images/c2c/report-7-0.webp')}
               preload="none"
               autoPlay
               muted
@@ -391,7 +393,7 @@ export default function C2C() {
               {PROCESS.map(([image, title, text], i) => (
                 <article key={title} data-process-card="">
                   <figure className={styles.processImage}>
-                    <img
+                    <PortfolioImage
                       src={`/images/c2c/${image}`}
                       alt={`${title} stage of C2C development`}
                       width="1100"
@@ -438,7 +440,7 @@ export default function C2C() {
                 key={image}
                 className={`${styles.floatingImage} ${styles[`float${i}`]}`}
               >
-                <img
+                <PortfolioImage
                   src={`/images/c2c/${image}`}
                   alt={
                     [
@@ -489,7 +491,7 @@ export default function C2C() {
             <br />
             more hands-on.
           </h2>
-          <img
+          <PortfolioImage
             src="/images/c2c/prototype.webp"
             alt="C2C prototype"
             width="1200"

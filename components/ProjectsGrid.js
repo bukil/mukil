@@ -1,3 +1,4 @@
+import PortfolioImage from './PortfolioImage'
 import React, { useRef, useEffect } from 'react'
 import {
   Box,
@@ -7,7 +8,6 @@ import {
   useDisclosure
 } from '@chakra-ui/react'
 import NextLink from 'next/link'
-import Head from 'next/head'
 import dynamic from 'next/dynamic'
 import NextImage from 'next/image'
 import { animate } from 'animejs/animation'
@@ -45,7 +45,7 @@ function MunselPreview() {
 
   return (
     <Box ref={root} position="absolute" inset={0} display="grid" placeItems="center">
-      <Image
+      <Image as={PortfolioImage}
         src="/images/home/colour-space.webp"
         alt="Munsell colour solid"
         loading="eager"
@@ -147,29 +147,17 @@ function WideArtwork({ name, alt, priority = false }) {
   const squareSrcSet = thumbnailSrcSet(`${name}-square`, [480, 960])
 
   return (
-    <>
-      {priority && (
-        <Head>
-          <link rel="preload" as="image" media={squareMedia} imageSrcSet={squareSrcSet} imageSizes={squareSizes} fetchPriority="high" />
-          <link rel="preload" as="image" media="(min-width: 480px)" imageSrcSet={wideSrcSet} imageSizes={wideSizes} fetchPriority="high" />
-        </Head>
-      )}
-      <picture>
-        <source media={squareMedia} srcSet={squareSrcSet} sizes={squareSizes} />
-        {/* Pre-sized files are served directly, including on a cold cache. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`/images/home/${name}-960.webp`}
-          srcSet={wideSrcSet}
-          sizes={wideSizes}
-          alt={alt}
-          loading="eager"
-          fetchPriority={priority ? 'high' : undefined}
-          decoding="async"
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      </picture>
-    </>
+    <PortfolioImage
+      src={`/images/home/${name}-960.webp`}
+      srcSet={wideSrcSet}
+      sizes={wideSizes}
+      artDirection={{ srcSet: squareSrcSet, media: squareMedia, sizes: squareSizes }}
+      alt={alt}
+      loading="eager"
+      fetchPriority={priority ? 'high' : undefined}
+      decoding="async"
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+    />
   )
 }
 
@@ -277,7 +265,7 @@ export const ProjectPanel = ({
             alignItems="center"
             justifyContent="center"
           >
-            <Image
+            <Image as={PortfolioImage}
               src={imageSrc}
               alt={imageAlt}
               srcSet={imageSrcSet}
@@ -492,7 +480,7 @@ export function AppleHIGGraphic() {
           transform: 'scale(1.08)'
         }}
       >
-        <Image
+        <Image as={PortfolioImage}
           src="/images/Apple-Logo.png"
           alt="Apple Logo"
           width={{ base: '120px', sm: '150px', md: '190px', lg: '220px' }}
@@ -2017,7 +2005,7 @@ export default function ProjectsGrid({ mt = 0, ...props }) {
                   accentColor="#0d9488"
                   customContent={
                     <div style={{ position: 'absolute', right: '6%', top: '50%', zIndex: 2, pointerEvents: 'none', transform: 'translateY(-50%)' }}>
-                      <Image className="phone-large" src="/images/home/phone-960.webp" srcSet={thumbnailSrcSet('phone', [480, 960])} sizes="(max-width: 767px) 94vw, 47vw" loading="eager" decoding="async" alt="phone" width="920px" height="auto" style={{ display: 'block' }} />
+                      <Image as={PortfolioImage} className="phone-large" src="/images/home/phone-960.webp" srcSet={thumbnailSrcSet('phone', [480, 960])} sizes="(max-width: 767px) 94vw, 47vw" loading="eager" decoding="async" alt="phone" width="920px" height="auto" style={{ display: 'block' }} />
                     </div>
                   }
                 />

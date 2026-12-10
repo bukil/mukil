@@ -1,3 +1,5 @@
+import { imageBackground } from '../lib/portfolio-images.mjs'
+import PortfolioImage from '../components/PortfolioImage'
 import React, { useState, useEffect } from 'react';
 import { Box, Text, Heading, VStack, Grid, GridItem, Button, HStack, SimpleGrid, Image, Input } from '@chakra-ui/react';
 import Layout from '../components/layouts/article';
@@ -361,7 +363,7 @@ const Mukilm = () => {
                   textAlign="left"
                 >
                   <Box mb={3}>
-                    <Image
+                    <Image as={PortfolioImage}
                       src="/images/works/apple.jpg"
                       alt="Apple September 2024 Event"
                       w="100%"
@@ -555,7 +557,7 @@ const Mukilm = () => {
                     left="0"
                     w="100%"
                     h="100%"
-                    bgImage="url('/images/works/Space.jpg')"
+                    sx={imageBackground('/images/works/Space.jpg')}
                     bgSize="cover"
                     bgPosition="center"
                     bgRepeat="no-repeat"
@@ -806,7 +808,7 @@ const Mukilm = () => {
                     left="0"
                     w="100%"
                     h="100%"
-                    bgImage="url('/images/works/aih.png')"
+                    sx={imageBackground('/images/works/aih.png')}
                     bgSize="cover"
                     bgPosition="center"
                     bgRepeat="no-repeat"

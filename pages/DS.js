@@ -1,3 +1,4 @@
+import PortfolioImage from '../components/PortfolioImage'
 import styled from '@emotion/styled'
 import { Image } from '@chakra-ui/react'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -298,7 +299,9 @@ const DesignSystem = () => {
               const src = `/${encodeURIComponent(ASSET_FOLDER)}/${encodeURIComponent(it.file)}`
               return (
                 <ThumbWrap key={it.file} data-index={idx} ref={(el) => (itemRefs.current[idx] = el)}>
-                  <Image
+                  <Image as={PortfolioImage}
+                    loading="lazy"
+                    decoding="async"
                     src={src}
                     alt={it.title}
                     width="100%"

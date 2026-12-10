@@ -1,3 +1,4 @@
+import PortfolioImage from '../components/PortfolioImage'
 /* eslint-disable react/no-unescaped-entities */
 import Head from 'next/head'
 import {
@@ -199,7 +200,7 @@ const ProjectPanel = ({
             alignItems="center"
             justifyContent="center"
           >
-            <Image
+            <Image as={PortfolioImage}
               src={imageSrc}
               alt={imageAlt || ''}
               width="70%"

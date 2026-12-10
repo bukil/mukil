@@ -1,3 +1,4 @@
+import { webpImage } from '../../lib/portfolio-images.mjs'
 import * as THREE from 'three'
 import { setSunPosition } from './lighting-path.mjs'
 
@@ -68,7 +69,7 @@ export function createStoryEnvironment(
     return points
   })
   const texture = new THREE.TextureLoader(manager).load(
-    '/images/daksha/environment/earth.jpg',
+    webpImage('/images/daksha/environment/earth.jpg'),
     invalidate
   )
   texture.colorSpace = THREE.SRGBColorSpace

@@ -38,7 +38,9 @@ import {
   sunProgressForChapter,
   experienceBlendForChapter,
   rainbowGlassForChapter,
-  flightForChapter
+  flightForChapter,
+  spacecraftShowcase,
+  showcaseYaw
 } from './scroll-motion.mjs'
 import {
   prepareAssemblyGeometry,
@@ -127,6 +129,7 @@ export default function SpacecraftScene({
     const mount = mountRef.current
     let disposed = false
     let frame = 0
+    let showcaseTimer = 0
     let renderCount = 0
     let lastDiagnostics = -Infinity
     let model
@@ -153,10 +156,6 @@ export default function SpacecraftScene({
     let renderer
     let composer
     let quality
-    let foilRenderer
-    let foilReady = false
-    let foilOpacity = 0
-    let lastRenderTime
     let depthOfField
     let bloom
     let scenePass
@@ -335,6 +334,7 @@ export default function SpacecraftScene({
         ? flightForChapter(chapterPosition, stateRef.current.reducedMotion)
         : { blend: 0, speed: 0, stretch: 0 }
       const now = performance.now()
+      const showcase = story ? spacecraftShowcase(chapterPosition) : 0
       if (!warming && flight.speed > 0) {
         if (lastFlightTime)
           flightTime +=
@@ -522,12 +522,14 @@ export default function SpacecraftScene({
         const profile = storyProfile
         const mobile = viewport.width < 760
         rig.position.set(
-          mobile ? 0.35 : profile.x,
-          mobile ? -0.7 : profile.y,
+          mobile ? 0.35 * (1 - showcase) : profile.x - showcase * 0.14,
+          mobile ? -0.7 - showcase * 0.28 : profile.y,
           0
         )
-        rig.scale.setScalar(profile.scale * (mobile ? 0.65 : 1))
-        rig.rotation.set(profile.rx + drag.y, profile.ry + drag.x, profile.rz)
+        const zoom = 1 + showcase * (mobile ? 0.19 : 0.24)
+        rig.scale.setScalar(profile.scale * (mobile ? 0.65 : 1) * zoom)
+        const yaw = showcaseYaw(showcase, now, stateRef.current.reducedMotion)
+        rig.rotation.set(profile.rx + drag.y, profile.ry + drag.x + yaw, profile.rz)
         ghostUniform.value = profile.ghost
         scanUniform.value = -2.4 + ((stateRef.current.chapter || 0) % 1) * 4.8
         surfaceMaterials.forEach(material => {
@@ -985,27 +987,6 @@ export default function SpacecraftScene({
           depthOfField.updateFocus(composer.readBuffer, viewCamera, rig)
         }
         composer.render()
-        const foilReveal =
-          easeRange(chapterPosition, STORY_INDEX.spacecraft + 0.45, STORY_INDEX.spacecraft + 0.78) *
-          (1 - easeRange(chapterPosition, STORY_INDEX.inside + 0.18, STORY_INDEX.inside + 0.55))
-        const foilTarget = foilReady && !interactive
-          ? 0.94 * foilReveal * (1 - THREE.MathUtils.smoothstep(projectionBlend, 0, 0.24)) *
-            (1 - THREE.MathUtils.smoothstep(rainbowGlassUniform.value, 0, 0.3))
-          : 0
-        const delta = Math.min(0.05, (now - (lastRenderTime ?? now - 16)) / 1000)
-        lastRenderTime = now
-        foilOpacity = THREE.MathUtils.damp(foilOpacity, foilTarget, 12, delta)
-        if (foilOpacity > 0.01) {
-          // The base pass already updated the shadow maps for this frame.
-          const updateShadows = renderer.shadowMap.autoUpdate
-          renderer.shadowMap.autoUpdate = false
-          try {
-            foilRenderer.render(scene, viewCamera, { overlay: true, opacity: foilOpacity, still: true })
-          } finally {
-            renderer.shadowMap.autoUpdate = updateShadows
-          }
-        }
-        if (Math.abs(foilOpacity - foilTarget) > 0.01) invalidate()
       } else renderer.render(scene, viewCamera)
       if (modeFrame) {
         if (story && !warming) stateRef.current.onStoryFrame?.(modeFrame)
@@ -1128,6 +1109,12 @@ export default function SpacecraftScene({
           mount.dataset.materialMix = storyProfile.blue.toFixed(3)
           mount.dataset.earth = storyProfile.earth.toFixed(3)
         }
+      }
+      if (!warming && showcase > 0.001 && !stateRef.current.reducedMotion && !showcaseTimer) {
+        showcaseTimer = window.setTimeout(() => {
+          showcaseTimer = 0
+          invalidate()
+        }, 42)
       }
       if (flight.speed > 0.001 || (headsetPortal?.active && chapterPosition >= 1.08 &&
         !stateRef.current.reducedMotion)) invalidate()
@@ -1548,44 +1535,6 @@ export default function SpacecraftScene({
               }
             }
           })
-          const foilAssets = story && !lightweight
-            ? import('../c2c/holospot/holo').then(({ Holo }) => {
-              if (disposed || shaderFailed) return
-              const foilParts = model.children.filter(part =>
-                part.getObjectByProperty('isMesh', true)
-              )
-              const finishes = [
-                { material: 'prism', settings: { 'prism.pattern': 'linear', 'prism.sigTheta': 0.9 } },
-                { material: 'shatter', settings: { 'shatter.size': 1.2, 'shatter.jitter': 1 } },
-                { material: 'nebula', settings: { 'nebula.size': 105, 'nebula.starSize': 350 } },
-                { material: 'sparkle', settings: { 'sparkle.size': 170, 'sparkle.irregularity': 0.95 } },
-                { material: 'vortex', settings: { 'vortex.bands': 0, 'vortex.waviness': 0.5 } },
-                { material: 'volume', settings: {
-                  'volume.subject': '/c2c/holospot/holo3d/chip.sdf',
-                  'volume.type': 'rainbow',
-                  'volume.slit': 18
-                } },
-                { material: 'emboss' }
-              ]
-              foilRenderer = new Holo(renderer, {
-                compose: 'over',
-                quality: 'low',
-                settings: { 'bump.map': 'none', 'studio.preset': 'softbox' }
-              })
-              const finishesReady = foilParts.map((part, index) =>
-                foilRenderer.apply(part, {
-                  sizeMm: 90,
-                  scene: false,
-                  ...finishes[index % finishes.length]
-                }).ready
-              )
-              return Promise.all(finishesReady).then(() => {
-                if (disposed) return
-                foilReady = true
-                invalidate()
-              }).catch(() => foilRenderer.dispose())
-            }).catch(() => foilRenderer?.dispose())
-            : undefined
           originalMaterials.forEach(material => material.dispose())
           // A restrained x-ray pass reveals inner layers beneath the blue outlines.
           surfaceMaterials.forEach(material => {
@@ -1685,7 +1634,7 @@ export default function SpacecraftScene({
             fitMeshes.push(node)
           })
           assemblyGuides.build()
-          await Promise.all([resourcesReady, foilAssets])
+          await resourcesReady
           if (disposed) return
           if (resourceError) throw new Error('A scene texture failed to load')
           if (story) {
@@ -1817,6 +1766,7 @@ export default function SpacecraftScene({
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
+      window.clearTimeout(showcaseTimer)
       gsap.killTweensOf(drag)
       observer?.disconnect()
       visibilityObserver.disconnect()
@@ -1844,7 +1794,6 @@ export default function SpacecraftScene({
         flightLights.strobe.removeFromParent()
         flightLights = null
       }
-      foilRenderer?.dispose()
       storyEnvironment?.dispose()
       refractiveGlass?.dispose()
       environment?.dispose()

@@ -1,3 +1,4 @@
+import { imageSet, webpImage } from '../lib/portfolio-images.mjs'
 import Head from 'next/head'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/router'
@@ -117,7 +118,15 @@ function Project() {
     })
     return () => media.revert()
   }, [])
-  return <main ref={root} className={styles.page}>
+  const pearl = '/images/apple-project/fluted-pearl.webp'
+  const grain = '/images/apple-project/fine-grain.png'
+  const backgrounds = {
+    '--fluted-image': `url("${webpImage(pearl)}")`,
+    '--fluted-image-set': imageSet(pearl),
+    '--grain-image': `url("${webpImage(grain)}")`,
+    '--grain-image-set': imageSet(grain)
+  }
+  return <main ref={root} className={styles.page} style={backgrounds}>
     <nav className={styles.spy} aria-label="Project chapters">
       <span aria-hidden="true">{chapters[active][1]}</span>
       {chapters.map(([id, title], i) => <a key={id} href={'#' + id} title={title}

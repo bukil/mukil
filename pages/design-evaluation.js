@@ -1,3 +1,4 @@
+import PortfolioImage from '../components/PortfolioImage'
 import { Box, AspectRatio, Image, Text } from '@chakra-ui/react'
 import Layout from '../components/layouts/article'
 
@@ -17,7 +18,9 @@ const DesignEvaluation = () => {
 			<Box w="100vw" ml="calc(50% - 50vw)" py={{ base: 0, md: 0 }}>
 				{svgSeries.map((name) => (
 					<Box key={name} as="figure">
-						<Image
+						<Image as={PortfolioImage}
+                    loading="lazy"
+                    decoding="async"
 							src={`/gpt/${name}`}
 							alt={`GPT evaluation figure ${name}`}
 							width="100%"

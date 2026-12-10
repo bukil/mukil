@@ -1,3 +1,5 @@
+import PortfolioImage from './PortfolioImage'
+import { imageBackground } from '../lib/portfolio-images.mjs'
 import { Box, useDisclosure, Text, VStack, Button } from "@chakra-ui/react";
 import { useRef, useState } from "react";
 import StandardModal from './ui/Modal';
@@ -39,13 +41,13 @@ const FooterLand = () => {
           bottom="70px"
           width="220px"
           height="90px"
-          backgroundImage="url('/cloud1.png')"
           backgroundSize="contain"
           backgroundRepeat="no-repeat"
           backgroundPosition="center"
           zIndex={1}
           opacity={0.8}
           sx={{
+            ...imageBackground('/cloud1.png'),
             animation: 'cloudParallax 45s linear infinite',
             animationPlayState: near ? 'running' : 'paused',
             '@keyframes cloudParallax': {
@@ -61,13 +63,13 @@ const FooterLand = () => {
           bottom="85px"
           width="200px"
           height="90px"
-          backgroundImage="url('/cloud2.png')"
           backgroundSize="contain"
           backgroundRepeat="no-repeat"
           backgroundPosition="center"
           zIndex={1}
           opacity={1}
           sx={{
+            ...imageBackground('/cloud2.png'),
             animation: 'cloud2Parallax 25s linear infinite',
             animationPlayState: near ? 'running' : 'paused',
             '@keyframes cloud2Parallax': {
@@ -100,7 +102,7 @@ const FooterLand = () => {
           <Box
             width="4000px"
             height="150px"
-            backgroundImage="url('/Footer_NG.png')"
+            sx={imageBackground('/Footer_NG.png')}
             backgroundSize="4000px 150px"
             backgroundPosition="bottom"
             backgroundRepeat="no-repeat"
@@ -109,7 +111,7 @@ const FooterLand = () => {
           <Box
             width="4000px"
             height="150px"
-            backgroundImage="url('/Footer_NG.png')"
+            sx={imageBackground('/Footer_NG.png')}
             backgroundSize="4000px 150px"
             backgroundPosition="bottom"
             backgroundRepeat="no-repeat"
@@ -145,7 +147,7 @@ const FooterLand = () => {
                 <Box>
                   <Text color="gray.700" fontSize="sm" mb={2} fontWeight="medium">1. Initial Frame Setup</Text>
                   <Box
-                    as="img"
+                    as={PortfolioImage}
                     src="/mukil/NG0.jpeg"
                     alt="Aseprite Frame Background Frame Setup"
                     width="100%"
@@ -160,7 +162,7 @@ const FooterLand = () => {
                   <Text color="gray.700" fontSize="sm" mb={2} fontWeight="medium">2. Aseprite Ryu Running in 12 FPS</Text>
                   <Text color="gray.600" fontSize="xs" mb={2}>Enhanced version of the original which is 3 Frames with static clothing and low physics</Text>
                   <Box
-                    as="img"
+                    as={PortfolioImage}
                     src="/mukil/NG1.jpeg"
                     alt="Aseprite Ryu Running in 12 FPS enhanced version"
                     width="100%"
@@ -180,7 +182,7 @@ const FooterLand = () => {
                 <Box>
                   <Text color="gray.700" fontSize="sm" mb={2} fontWeight="medium">3. Footer City Pixel Art</Text>
                   <Box
-                    as="img"
+                    as={PortfolioImage}
                     src="/mukil/NG2.jpeg"
                     alt="Footer City Pixel Art"
                     width="100%"
@@ -195,7 +197,7 @@ const FooterLand = () => {
                   <Text color="gray.700" fontSize="sm" mb={2} fontWeight="medium">4. Animation Implementation</Text>
                   <Text color="gray.600" fontSize="xs" mb={2}>Code for the animation, here I use single image for the animation in the loop</Text>
                   <Box
-                    as="img"
+                    as={PortfolioImage}
                     src="/mukil/NG3.jpeg"
                     alt="Code for the animation implementation"
                     width="100%"

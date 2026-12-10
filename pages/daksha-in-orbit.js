@@ -1,3 +1,4 @@
+import PortfolioImage from '../components/PortfolioImage'
 import Head from 'next/head'
 import { supportsDakshaEffects } from '../lib/mobile-graphics'
 import Link from 'next/link'
@@ -422,8 +423,8 @@ export default function DakshaInOrbit() {
       <div className={styles.globalStage}>
         {modelStatus !== 'ready' && !previewReady && (
           <div className={styles.poster}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+
+            <PortfolioImage
               src="/models/daksha-poster.webp"
               alt="Daksha spacecraft"
               width="1000"

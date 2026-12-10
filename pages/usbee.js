@@ -1,5 +1,5 @@
 import Head from 'next/head'
-import Image from 'next/image'
+import PortfolioImage from '../components/PortfolioImage'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -57,14 +57,15 @@ const chapters = [
 function Screenshot({ name }) {
   const [width, height, alt] = images[name]
   return (
-    <Image
+    <PortfolioImage
       className={styles.screenshot}
       src={`/images/usbee/${name}.webp`}
       alt={alt}
       width={width}
       height={height}
       sizes="(max-width: 720px) 88vw, (max-width: 1100px) 56vw, 650px"
-      unoptimized
+      loading="lazy"
+      decoding="async"
     />
   )
 }
@@ -186,14 +187,13 @@ export default function Usbee() {
 
       {warningVisible && createPortal(
         <div className={styles.warningPanel} data-usbee-warning>
-          <Image
+          <PortfolioImage
             className={styles.warningImage}
             src="/images/usbee/disk-warning.png"
             alt="macOS notification: Disk Not Ejected Properly. Eject the disk before disconnecting or turning it off."
             width={688}
             height={150}
             loading="eager"
-            unoptimized
           />
           <button
             type="button"

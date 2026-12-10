@@ -1,3 +1,4 @@
+import PortfolioImage from '../PortfolioImage'
 import React, { useRef, useEffect } from 'react';
 import { Image, Text, Box } from '@chakra-ui/react';
 import StandardModal from '../ui/Modal';
@@ -49,7 +50,7 @@ const KodeboardModal = ({ isOpen, onClose }) => {
         <Text fontSize={24} fontWeight={'hairline'} color="gray.700" mb={6}>
           Discover the innovative Kode/Board concept, a multi-layer clipboard at your fingertips.
         </Text>
-        <Image 
+        <Image as={PortfolioImage}
           src="/images/works/kodeboard.png"
           alt="Kodeboard Project"
           width="100%"

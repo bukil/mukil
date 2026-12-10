@@ -85,3 +85,15 @@ export function flightForChapter(chapter, reducedMotion = false) {
     stretch: speed * (0.35 + 0.65 * easeRange(t, 0.1, 0.55))
   }
 }
+
+// Carry the close-up through the credits and brief, then return to the story pose.
+export function spacecraftShowcase(chapter) {
+  return (
+    easeRange(chapter, STORY_INDEX.spacecraft - 0.04, STORY_INDEX.spacecraft + 0.27) *
+    (1 - easeRange(chapter, STORY_INDEX['project-brief'] + 0.35, STORY_INDEX['project-brief'] + 0.88))
+  )
+}
+
+export function showcaseYaw(amount, time, reducedMotion) {
+  return reducedMotion ? 0 : Math.sin(time / 4500) * 0.34 * amount
+}

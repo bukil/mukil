@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import sharp from 'sharp'
 import { prepareDakshaPreview } from './prepare-daksha-preview.mjs'
-import { MeshoptEncoder, MeshoptDecoder } from 'meshoptimizer'
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js'
@@ -50,6 +50,50 @@ function pack(doc, binary) {
   chunk.writeUInt32LE(0x004e4942, 4)
   return Buffer.concat([header, json, jp, chunk, binary, bp])
 }
+// Simplify each authored solid independently so assembled parts can still
+// separate along their original boundaries. Keep the original UVs and normals.
+function simplifySatelliteGeometry(geometry) {
+  const position = geometry.getAttribute('position')
+  const delay = geometry.getAttribute('_assembly_delay')
+  const offset = geometry.getAttribute('_assembly_offset')
+  const index = geometry.index.array
+  const solids = new Map()
+  for (let i = 0; i < index.length; i += 3) {
+    const vertex = index[i]
+    const key = [delay.getX(vertex), offset.getX(vertex), offset.getY(vertex), offset.getZ(vertex)].join(',')
+    if (!solids.has(key)) solids.set(key, [])
+    solids.get(key).push(vertex, index[i + 1], index[i + 2])
+  }
+  const simplified = new Uint32Array(index.length)
+  let length = 0
+  for (const solid of solids.values()) {
+    const indices = Uint32Array.from(solid)
+    const target = Math.max(24, Math.floor(indices.length * 0.4 / 3) * 3)
+    const result = target < indices.length
+      ? MeshoptSimplifier.simplify(indices, position.array, 3, target, 0.012, ['Sparse', 'ErrorAbsolute'])[0]
+      : indices
+    simplified.set(result, length)
+    length += result.length
+  }
+  if (length === index.length) return
+  const compacted = simplified.subarray(0, length)
+  const [remap, count] = MeshoptSimplifier.compactMesh(compacted)
+  for (const [name, attribute] of Object.entries(geometry.attributes)) {
+    const { array, itemSize } = attribute
+    const values = new array.constructor(count * itemSize)
+    for (let vertex = 0; vertex < remap.length; vertex++) {
+      if (remap[vertex] >= count) continue
+      const source = vertex * itemSize
+      const target = remap[vertex] * itemSize
+      for (let axis = 0; axis < itemSize; axis++)
+        values[target + axis] = array[source + axis]
+    }
+    geometry.setAttribute(name, new THREE.BufferAttribute(values, itemSize, attribute.normalized))
+  }
+  const indices = count <= 65536 ? Uint16Array.from(compacted) : compacted
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1))
+}
+
 async function prepareSatellite(bytes, previews) {
   const original = unpack(bytes)
   const stripped = structuredClone(original.doc)
@@ -91,6 +135,8 @@ async function prepareSatellite(bytes, previews) {
   }
   model.userData.sourceMeshes = rig.sourceMeshes
   const lineMaterial = new THREE.MeshBasicMaterial({ color: 0x367bb0 })
+  let originalTriangles = 0
+  let webTriangles = 0
   for (const root of model.children) {
     const nodes = []
     root.traverse(node => {
@@ -102,6 +148,9 @@ async function prepareSatellite(bytes, previews) {
       parent.add(outline)
     }
     for (const node of nodes) {
+      originalTriangles += node.geometry.index.count / 3
+      simplifySatelliteGeometry(node.geometry)
+      webTriangles += node.geometry.index.count / 3
       const plan = prepareAssemblyGeometry(node.geometry, 0, pieces)
       pieces += plan.pieces.length
       const transform = node.matrixWorld
@@ -154,6 +203,7 @@ async function prepareSatellite(bytes, previews) {
     }
   }
 
+  console.log(`Daksha satellite: ${originalTriangles} → ${webTriangles} triangles`)
   model.userData.optimizedSatellite = true
   model.userData.assemblyGuidePaths = paths
   model.userData.assemblyPieces = pieces
@@ -220,7 +270,7 @@ async function prepareSatellite(bytes, previews) {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const destination = path.join(root, 'public/models/optimized')
 await fs.mkdir(destination, { recursive: true })
-await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready])
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready])
 const assets = [
   ['satellite', 'public/Mukifd.glb', 1024],
   ['headset', 'public/Quest3.glb', 1024],
@@ -318,17 +368,20 @@ for (const [name, input, maxSize] of assets) {
     }
   }
   const filteredViews = new Map()
+  const triangleViews = new Set()
   for (const mesh of doc.meshes || [])
     for (const primitive of mesh.primitives) {
+      if ((primitive.mode ?? 4) === 4 && primitive.indices !== undefined)
+        triangleViews.add(doc.accessors[primitive.indices].bufferView)
       for (const [semantic, index] of Object.entries(primitive.attributes)) {
         const accessor = doc.accessors[index]
         if (
           accessor.componentType === 5126 &&
-          ['POSITION', 'NORMAL', 'TANGENT'].includes(semantic)
+          ['POSITION', 'NORMAL', 'TANGENT', 'TEXCOORD_0', 'TEXCOORD_1'].includes(semantic)
         )
           filteredViews.set(
             accessor.bufferView,
-            semantic === 'POSITION' ? 16 : 14
+            semantic === 'NORMAL' || semantic === 'TANGENT' ? 14 : 16
           )
       }
     }
@@ -408,12 +461,15 @@ for (const [name, input, maxSize] of assets) {
     const stride =
       view.byteStride ||
       (accessor && components[accessor.type] * bytes[accessor.componentType])
-    const mode = view.target === 34963 ? 'INDICES' : 'ATTRIBUTES'
+    const hasTriangleLayout = triangleViews.has(i) && (stride === 2 || stride === 4) &&
+      data.length % (stride * 3) === 0
+    const mode = hasTriangleLayout ? 'TRIANGLES'
+      : view.target === 34963 ? 'INDICES' : 'ATTRIBUTES'
     if (
       !accessor ||
       !stride ||
       data.length % stride ||
-      (mode === 'ATTRIBUTES' && (stride % 4 || stride > 256))
+      (mode === 'ATTRIBUTES' ? (stride % 4 || stride > 256) : stride !== 2 && stride !== 4)
     ) {
       doc.bufferViews[i] = { ...view, buffer: 0, byteOffset: append(data) }
       continue
@@ -454,6 +510,18 @@ for (const [name, input, maxSize] of assets) {
           Math.abs(result[j] - floats[j]) <= max * 2 ** (2 - bits) + 1e-7,
           `${name}: geometry precision exceeded`
         )
+    } else if (mode === 'TRIANGLES') {
+      const IndexArray = stride === 2 ? Uint16Array : Uint32Array
+      const original = new IndexArray(Uint8Array.from(data).buffer)
+      const result = new IndexArray(decoded.buffer)
+      for (let j = 0; j < result.length; j += 3) {
+        // Meshopt can rotate a triangle's starting vertex while preserving
+        // its winding. Check the resulting triangle before writing the GLB.
+        const matches = offset => [0, 1, 2].every(vertex =>
+          result[j + vertex] === original[j + (offset + vertex) % 3]
+        )
+        assert(matches(0) || matches(1) || matches(2), 'Triangle winding changed')
+      }
     } else
       assert.deepEqual(
         Buffer.from(decoded),

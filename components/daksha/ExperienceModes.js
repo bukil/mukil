@@ -1,3 +1,4 @@
+import PortfolioImage from '../PortfolioImage'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import gsap from 'gsap'
@@ -222,8 +223,8 @@ export default function ExperienceModes({
           )}
           {!storyController && status !== 'ready' && (
             <div className={styles.modePoster}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+
+              <PortfolioImage
                 src="/models/daksha-poster.webp"
                 width="1000"
                 height="1000"

@@ -1,13 +1,22 @@
 import { useEffect, useRef } from 'react'
 import { ASSEMBLY_PARTS, LEARNING_PARTS } from './experience-modes'
 import { SCENE_ASSETS } from './scene-assets.mjs'
-import { flightForChapter, sampleStoryValue } from './scroll-motion.mjs'
+import {
+  flightForChapter,
+  sampleStoryValue,
+  spacecraftShowcase,
+  showcaseYaw
+} from './scroll-motion.mjs'
 import { STORY_CHAPTERS } from './story-chapters'
 import styles from '../../styles/Daksha.module.css'
 
 const clamp = value => Math.min(1, Math.max(0, value))
 
-export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
+export default function DakshaPreview({
+  stateRef,
+  controllerRef,
+  onReady
+}) {
   const canvasRef = useRef(null)
 
   useEffect(() => {
@@ -19,12 +28,13 @@ export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
     }
     const request = new AbortController()
     let frame = 0
+    let showcaseTimer = 0
     let mesh
     let rotation = 0
     let drag
     let firstFrame = true
 
-    const draw = () => {
+    const draw = now => {
       frame = 0
       const width = canvas.clientWidth
       const height = canvas.clientHeight
@@ -37,13 +47,17 @@ export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
       const sample = key => sampleStoryValue(STORY_CHAPTERS, key, state.chapter)
       const mobile = width < 760
       const flight = flightForChapter(state.chapter, state.reducedMotion)
-      const angle = sample('ry') + rotation + flight.blend * Math.PI * 0.65
+      const showcase = spacecraftShowcase(state.chapter)
+      const yaw = showcaseYaw(showcase, now, state.reducedMotion)
+      const angle =
+        sample('ry') + rotation + flight.blend * Math.PI * 0.65 + yaw
       const pitch = sample('rx')
       const cos = Math.cos(angle)
       const sin = Math.sin(angle)
       const cx = Math.cos(pitch)
       const sx = Math.sin(pitch)
-      const scale = (Math.min(width, height) * sample('scale')) / 32
+      const zoom = 1 + showcase * (mobile ? 0.19 : 0.24)
+      const scale = (Math.min(width, height) * sample('scale') * zoom) / 32
       const modePosition = Math.min(3.99999, (state.modeProgress || 0) * 4)
       const mode = Math.floor(modePosition)
       const local = modePosition - mode
@@ -55,8 +69,13 @@ export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
       const assemblyProgress = clamp((local - 0.025) / 0.95)
       const assembling = state.interactive && mode === 2
       const focus = state.interactive && mode === 1 ? parts[step] : null
-      const left = width * (0.5 + sample('x') * (mobile ? 0.08 : 0.14))
-      const top = height * (mobile ? 0.62 : 0.5) - sample('y') * scale * 2
+      const horizontalOffset = sample('x') * (mobile ? 0.08 : 0.14)
+      const left =
+        width *
+        (0.5 + horizontalOffset * (1 - showcase * (mobile ? 0.9 : 0.15)))
+      const top =
+        height * (mobile ? 0.62 + showcase * 0.045 : 0.5) -
+        sample('y') * scale * 2
       const triangles = mesh.triangles
       const vertices = mesh.positions
       const projected = mesh.projected
@@ -117,6 +136,12 @@ export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
       }
       context.globalAlpha = 1
       if (state.interactive) state.onStoryFrame?.({ mode, step })
+      if (showcase > 0.001 && !state.reducedMotion && !showcaseTimer) {
+        showcaseTimer = window.setTimeout(() => {
+          showcaseTimer = 0
+          invalidate()
+        }, 42)
+      }
       if (firstFrame) {
         firstFrame = false
         canvas.dataset.ready = 'true'
@@ -212,6 +237,7 @@ export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
     return () => {
       request.abort()
       cancelAnimationFrame(frame)
+      window.clearTimeout(showcaseTimer)
       observer.disconnect()
       document.removeEventListener('visibilitychange', invalidate)
       canvas.removeEventListener('pointerdown', startDrag)

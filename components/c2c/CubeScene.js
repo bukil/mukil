@@ -1,6 +1,6 @@
+import PortfolioImage from '../PortfolioImage'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
-import Image from 'next/image'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { prefersLightweightGraphics } from '../../lib/mobile-graphics'
@@ -641,7 +641,7 @@ export default function CubeScene({ motionRef, controllerRef, team = false }) {
       aria-label="C2C cube study. Drag the main cube to rotate it when scroll is paused."
     >
       {!ready && (
-        <Image
+        <PortfolioImage
           src="/images/c2c/prototype.webp"
           alt="C2C prototype"
           width={1200}
