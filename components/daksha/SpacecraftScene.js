@@ -129,6 +129,7 @@ export default function SpacecraftScene({
     const mount = mountRef.current
     let disposed = false
     let frame = 0
+    let redrawRequested = false
     let showcaseTimer = 0
     let renderCount = 0
     let lastDiagnostics = -Infinity
@@ -977,7 +978,8 @@ export default function SpacecraftScene({
         headsetPortal.render(renderer, scene, viewCamera, rig.position)
       } else if (composer) {
         // Base bloom 0.14; swell to 1.1 at peak flight stretch for extreme glow.
-        depthOfField.enabled = !lightweight || flight.blend > 0.001
+        depthOfField.enabled = viewCamera.isPerspectiveCamera === true &&
+          (!lightweight || flight.blend > 0.001)
         bloom.enabled = !lightweight || flight.blend > 0.001 || rainbowGlassUniform.value > 0.002
         bloom.strength = 0.14 + 0.96 * flight.stretch
         bloom.radius = THREE.MathUtils.lerp(0.35, 0.72, flight.stretch)
@@ -1045,8 +1047,13 @@ export default function SpacecraftScene({
       }
       renderCount++
       if (headsetPortal) {
-        const headset = String(headsetPortal.active && (stateRef.current.chapter || 0) > 0.45)
+        const headset = String(headsetPortal.active && chapterPosition > 0.45)
         if (mount.dataset.headset !== headset) mount.dataset.headset = headset
+        const reveal = headsetPortal.active ? easeRange(chapterPosition, 0.1, 0.48) : 1
+        const opacity = String(Math.round(reveal * 1000) / 1000)
+        const hidden = String(opacity === '0')
+        if (mount.style.opacity !== opacity) mount.style.opacity = opacity
+        if (mount.dataset.headsetHidden !== hidden) mount.dataset.headsetHidden = hidden
       }
       if (now - lastDiagnostics >= 250) {
         lastDiagnostics = now
@@ -1121,6 +1128,7 @@ export default function SpacecraftScene({
     }
     const render = () => {
       frame = 0
+      redrawRequested = false
       if (disposed || shaderFailed || !sceneLoaded || !visible || document.hidden) return
       try {
         renderScene()
@@ -1136,8 +1144,15 @@ export default function SpacecraftScene({
         onError()
       }
     }
+    const flush = () => {
+      if (!redrawRequested) return
+      if (frame) cancelAnimationFrame(frame)
+      render()
+    }
     const invalidate = () => {
-      if (!disposed && !shaderFailed && sceneLoaded && !frame && visible && !document.hidden)
+      if (disposed || shaderFailed || !sceneLoaded || !visible || document.hidden) return
+      redrawRequested = true
+      if (!stateRef.current.scrollClock && !frame)
         frame = requestAnimationFrame(render)
     }
 
@@ -1219,7 +1234,7 @@ export default function SpacecraftScene({
         hdrTarget.depthTexture = new THREE.DepthTexture(1, 1)
         hdrTarget.texture.name = 'Daksha HDR'
         composer = new EffectComposer(renderer, hdrTarget)
-        composer.setPixelRatio(quality.pixelRatio)
+        composer.setPixelRatio(1)
         scenePass = new RenderPass(scene, camera)
         composer.addPass(scenePass)
         depthOfField = createDepthOfFieldPass()
@@ -1278,25 +1293,31 @@ export default function SpacecraftScene({
         const width = mount.clientWidth
         const height = mount.clientHeight
         if (!width || !height) return
+        const nextQuality = renderQuality(width, height, window.devicePixelRatio || 1, lightweight)
+        if (viewport.width === width && viewport.height === height &&
+          quality.pixelRatio === nextQuality.pixelRatio &&
+          renderer.domElement.style.width) return
+        const previousQuality = quality
         viewport.width = width
         viewport.height = height
         camera.aspect = width / height
         camera.position.z = width < 760 ? 9.7 : width < 1150 ? 10 : 8.8
         camera.updateProjectionMatrix()
-        quality = renderQuality(width, height, window.devicePixelRatio || 1, lightweight)
-        renderer.setPixelRatio(quality.pixelRatio)
+        quality = nextQuality
+        if (quality.pixelRatio !== previousQuality.pixelRatio)
+          renderer.setPixelRatio(quality.pixelRatio)
         renderer.setSize(width, height)
         headsetPortal?.resize(width, height, quality.pixelRatio * 0.75)
-        composer?.setPixelRatio(quality.pixelRatio)
-        composer?.setSize(width, height)
+        composer?.setSize(
+          Math.max(1, Math.round(width * quality.effectRatio)),
+          Math.max(1, Math.round(height * quality.effectRatio))
+        )
         invalidate()
       }
       observer = new ResizeObserver(resize)
       observer.observe(mount)
       resize()
-      controllerRef.current = {
-        invalidate
-      }
+      controllerRef.current = { invalidate, flush }
       Promise.allSettled([
         loader.loadAsync(SCENE_ASSETS.satellite),
         loader.loadAsync(SCENE_ASSETS.battery),

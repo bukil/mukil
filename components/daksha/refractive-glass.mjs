@@ -23,8 +23,8 @@ export function createRefractiveGlass(renderer) {
       renderer.getDrawingBufferSize(size)
       uniforms.uGlassResolution.value.copy(size)
       uniforms.uGlassProjection.value.copy(camera.projectionMatrix)
-      const width = Math.max(1, Math.round(size.x))
-      const height = Math.max(1, Math.round(size.y))
+      const width = Math.max(1, Math.round(size.x * 0.6))
+      const height = Math.max(1, Math.round(size.y * 0.6))
       if (target.width !== width || target.height !== height)
         target.setSize(width, height)
       const hidden = Array.isArray(occluders) ? occluders : [occluders]

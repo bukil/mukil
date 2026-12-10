@@ -45,7 +45,8 @@
 .page h2,
 .page h3 {
   font-family: var(--daksha-headline), var(--daksha-display), 'GT Walsheim', sans-serif;
-  font-weight: 400;
+  font-weight: 900;
+  font-synthesis: weight;
   letter-spacing: 0;
   text-wrap: balance;
   line-height: 1.04;
@@ -676,11 +677,10 @@
   flex: 1;
   min-height: 48px;
   padding: 0 14px;
-  background: #132033b5;
+  background: #132033e6;
   color: #99adc3;
   border: 1px solid #9ebfe51a;
   font-size: 10px;
-  backdrop-filter: blur(8px);
   transition: background 160ms, color 160ms;
 }
 .storyRail a > span {
@@ -1327,6 +1327,7 @@
 }
 
 .globalStage > .canvas[data-ready='false'],
+.globalStage > .canvas[data-headset-hidden='true'],
 .previewCanvas canvas[data-ready='false'] {
   visibility: hidden;
 }

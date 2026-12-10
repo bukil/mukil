@@ -10,6 +10,7 @@ export default function OrbitalTransition({ controllerRef, enabled }) {
     let alive = true
     let animation
     let latest
+    let lastOrbitFrame
     const mount = mountRef.current
     const update = frame => {
       latest = frame
@@ -20,10 +21,14 @@ export default function OrbitalTransition({ controllerRef, enabled }) {
       if (!visibility || !frame.center) return
       mount.style.setProperty('--orbit-x', `${frame.center[0]}px`)
       mount.style.setProperty('--orbit-y', `${frame.center[1]}px`)
-      animation?.goToAndStop(
-        Math.min(119, Math.max(0, ((chapter - 3.04) / 0.86) * 119)),
-        true
+      const orbitFrame = Math.min(
+        119,
+        Math.max(0, ((chapter - 3.04) / 0.86) * 119)
       )
+      if (animation && orbitFrame !== lastOrbitFrame) {
+        animation.goToAndStop(orbitFrame, true)
+        lastOrbitFrame = orbitFrame
+      }
     }
     controllerRef.current = { update }
     import('lottie-web/build/player/lottie_light')

@@ -62,10 +62,22 @@ const displayFont = localFont({
 
 const headlineFont = localFont({
   src: '../public/fonts/Cosmic-Regular.otf',
-  weight: '400',
+  weight: '800',
   variable: '--daksha-headline',
   display: 'swap'
 })
+
+function titleScrollPosition(section) {
+  if (section.id === 'overview' || section.id === 'prototype') return
+  const title = section.querySelector('h2')
+  if (!title) return
+
+  // Use layout coordinates so Lax's visual reveal cannot move the snap target.
+  let top = 0
+  for (let node = title; node; node = node.offsetParent) top += node.offsetTop
+  const inset = gsap.utils.clamp(96, 176, window.innerHeight * 0.22)
+  return Math.max(0, Math.round(top - inset))
+}
 
 export default function DakshaInOrbit() {
   const rootRef = useRef(null)
@@ -161,16 +173,22 @@ export default function DakshaInOrbit() {
   useEffect(() => {
     if (!experienceReady) return
     gsap.registerPlugin(ScrollTrigger)
-    sceneState.current.reducedMotion = !motionEnabled
+    const state = sceneState.current
+    state.reducedMotion = !motionEnabled
+    state.scrollClock = motionEnabled
     const root = rootRef.current
     const sections = STORY_CHAPTERS.map(item =>
       root.querySelector(`#${item.id}`)
     )
     let points = []
+    let titlePoints = []
+    let lastGesture = -Infinity
+    let alignedTitle
+    let titleRadius = 112
     let lastActive = -1
     let alive = true
     let lastPosition = null
-    let targetPosition = sceneState.current.chapter
+    let targetPosition = state.chapter
     const lenis = motionEnabled
       ? new Lenis({
           autoRaf: false,
@@ -186,7 +204,7 @@ export default function DakshaInOrbit() {
     root.dataset.scrollEngine = lenis ? 'lenis' : 'native-reduced'
     let textMotion
     if (motionEnabled)
-      createLaxMotion(root, () => lenis?.animatedScroll ?? window.scrollY)
+      createLaxMotion(root, () => lenis.scroll)
         .then(motion => {
           if (!alive) motion.destroy()
           else {
@@ -197,31 +215,78 @@ export default function DakshaInOrbit() {
         .catch(() => {
           root.dataset.textMotion = 'static'
         })
-    const advanceLenis = time => {
-      lenis?.raf(time * 1000)
-      if (!document.hidden) textMotion?.update()
+    const trackGesture = ({ deltaX, deltaY, event }) => {
+      if (
+        event.ctrlKey ||
+        event.defaultPrevented ||
+        Math.abs(deltaY) <= Math.abs(deltaX) ||
+        event.target?.closest?.('[data-lenis-prevent]')
+      )
+        return
+      if (!lenis.isScrolling) {
+        const current = titlePoints.find(
+          point => Math.abs(lenis.scroll - point) < 3
+        )
+        if (current !== undefined) alignedTitle = current
+      }
+      lastGesture = performance.now()
     }
-    const syncScroll = () => ScrollTrigger.update()
-    if (lenis) {
-      lenis.on('scroll', syncScroll)
-      gsap.ticker.lagSmoothing(0)
+    lenis?.on('virtual-scroll', trackGesture)
+
+    const alignTitle = scroll => {
+      // Once aligned, leave that title freely until clearing its capture range.
+      if (
+        alignedTitle !== undefined &&
+        Math.abs(scroll - alignedTitle) >= titleRadius
+      )
+        alignedTitle = undefined
+      const sinceGesture = performance.now() - lastGesture
+      if (lenis.userData.dakshaNavigation) lastGesture = -Infinity
+      if (
+        sinceGesture < 140 ||
+        sinceGesture > 1800 ||
+        lenis.userData.dakshaNavigation ||
+        lenis.isTouching ||
+        lenis.isScrolling === 'native' ||
+        Math.abs(lenis.velocity) > 3 ||
+        state.interactive
+      )
+        return
+      let closest
+      let distance = titleRadius
+      for (const point of titlePoints) {
+        if (point === alignedTitle) continue
+        const gap = Math.abs(scroll - point)
+        if (gap < distance) {
+          closest = point
+          distance = gap
+        }
+      }
+      if (closest === undefined) return
+      lastGesture = -Infinity
+      alignedTitle = closest
+      if (distance < 2) return
+      lenis.scrollTo(closest, {
+        duration: 0.44,
+        lerp: 0,
+        easing: gsap.parseEase('power2.out')
+      })
     }
-    if (motionEnabled) gsap.ticker.add(advanceLenis)
     const apply = value => {
       if (value === lastPosition) return
       lastPosition = value
-      sceneState.current.chapter = value
-      sceneState.current.progress = value / (sections.length - 1)
+      state.chapter = value
+      state.progress = value / (sections.length - 1)
       const index = Math.min(sections.length - 1, Math.floor(value))
       const fraction = value - index
-      sceneState.current.interactive = STORY_CHAPTERS[index].id === 'prototype'
-      if (sceneState.current.interactive && sceneState.current.modeScroll)
-        sceneState.current.modeProgress = Math.min(
+      state.interactive = STORY_CHAPTERS[index].id === 'prototype'
+      if (state.interactive && state.modeScroll)
+        state.modeProgress = Math.min(
           0.99999,
           experienceProgressForScroll(fraction)
         )
       if (progressRef.current)
-        progressRef.current.style.transform = `scaleX(${sceneState.current.progress})`
+        progressRef.current.style.transform = `scaleX(${state.progress})`
       const current = Math.min(sections.length - 1, Math.round(value))
       if (current !== lastActive) {
         lastActive = current
@@ -238,10 +303,14 @@ export default function DakshaInOrbit() {
             window.scrollY +
             Math.min(section.offsetHeight, window.innerHeight) * 0.12
       )
+      titleRadius = gsap.utils.clamp(64, 112, window.innerHeight * 0.13)
+      titlePoints = [...sections, root.querySelector('#project-notes')]
+        .filter(Boolean)
+        .map(titleScrollPosition)
+        .filter(point => point !== undefined)
     }
-    const update = self => {
+    const update = y => {
       if (!points.length) measure()
-      const y = self.scroll()
       let index = 0
       while (index < points.length - 1 && y >= points[index + 1]) index++
       const next = Math.min(index + 1, points.length - 1)
@@ -254,9 +323,12 @@ export default function DakshaInOrbit() {
               (y - points[index]) / Math.max(1, points[next] - points[index])
             )
       const nextPosition = index + fraction
-      if (Math.abs(nextPosition - targetPosition) > 0.000001) {
-        sceneState.current.modeScroll = true
-        gsap.killTweensOf(sceneState.current, 'modeProgress')
+      if (
+        !state.modeScroll &&
+        Math.abs(nextPosition - targetPosition) > 0.000001
+      ) {
+        state.modeScroll = true
+        gsap.killTweensOf(state, 'modeProgress')
       }
       targetPosition = motionEnabled ? nextPosition : Math.round(nextPosition)
       apply(targetPosition)
@@ -269,26 +341,32 @@ export default function DakshaInOrbit() {
         onRefresh: self => {
           measure()
           textMotion?.measure()
-          update(self)
+          update(lenis?.scroll ?? self.scroll())
         },
-        onUpdate: update
+        onUpdate: lenis ? undefined : self => update(self.scroll())
       })
     }, root)
-    document.fonts.ready.then(() => {
-      if (alive) {
-        lenis?.resize()
-        ScrollTrigger.refresh()
-      }
-    })
+    // Lenis, text and the 3D view consume the same scroll position before paint.
+    const advanceLenis = time => {
+      if (document.hidden) return
+      lenis.raf(time * 1000)
+      update(lenis.scroll)
+      textMotion?.update()
+      controllerRef.current?.flush()
+      previewControllerRef.current?.flush()
+      alignTitle(lenis.scroll)
+    }
+    if (lenis) gsap.ticker.add(advanceLenis)
     controllerRef.current?.invalidate()
+    previewControllerRef.current?.invalidate()
     return () => {
       alive = false
       gsap.ticker.remove(advanceLenis)
+      state.scrollClock = false
       textMotion?.destroy()
       delete root.dataset.textMotion
-      lenis?.off('scroll', syncScroll)
+      lenis?.off('virtual-scroll', trackGesture)
       lenis?.destroy()
-      if (lenis) gsap.ticker.lagSmoothing(500, 33)
       lenisRef.current = null
       delete root.dataset.scrollEngine
       ctx.revert()
@@ -318,7 +396,8 @@ export default function DakshaInOrbit() {
     if (!target) return
     window.history.replaceState(null, '', `#${id}`)
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, {
+      lenisRef.current.scrollTo(titleScrollPosition(target) ?? target, {
+        userData: { dakshaNavigation: true },
         duration: 1.15,
         lerp: 0,
         easing: value => 1 - Math.pow(1 - value, 3),
@@ -423,7 +502,6 @@ export default function DakshaInOrbit() {
       <div className={styles.globalStage}>
         {modelStatus !== 'ready' && !previewReady && (
           <div className={styles.poster}>
-
             <PortfolioImage
               src="/models/daksha-poster.webp"
               alt="Daksha spacecraft"

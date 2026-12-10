@@ -12,11 +12,7 @@ import styles from '../../styles/Daksha.module.css'
 
 const clamp = value => Math.min(1, Math.max(0, value))
 
-export default function DakshaPreview({
-  stateRef,
-  controllerRef,
-  onReady
-}) {
+export default function DakshaPreview({ stateRef, controllerRef, onReady }) {
   const canvasRef = useRef(null)
 
   useEffect(() => {
@@ -28,6 +24,7 @@ export default function DakshaPreview({
     }
     const request = new AbortController()
     let frame = 0
+    let redrawRequested = false
     let showcaseTimer = 0
     let mesh
     let rotation = 0
@@ -36,6 +33,8 @@ export default function DakshaPreview({
 
     const draw = now => {
       frame = 0
+      redrawRequested = false
+      if (document.hidden) return
       const width = canvas.clientWidth
       const height = canvas.clientHeight
       if (!width || !height) return
@@ -150,10 +149,17 @@ export default function DakshaPreview({
     }
 
     const invalidate = () => {
-      if (mesh && !frame && !document.hidden)
+      if (!mesh || document.hidden) return
+      redrawRequested = true
+      if (!stateRef.current.scrollClock && !frame)
         frame = requestAnimationFrame(draw)
     }
-    controllerRef.current = { invalidate }
+    const flush = () => {
+      if (!redrawRequested) return
+      if (frame) cancelAnimationFrame(frame)
+      draw(performance.now())
+    }
+    controllerRef.current = { invalidate, flush }
     const observer = new ResizeObserver(invalidate)
     observer.observe(canvas)
     document.addEventListener('visibilitychange', invalidate)
