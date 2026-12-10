@@ -15,6 +15,7 @@ import useNearViewport from '../hooks/useNearViewport'
 import { hasAcceleratedWebGL } from '../lib/mobile-graphics'
 
 import Section from './section'
+import UsbeeLaptop from './UsbeeLaptop'
 import { ShaderCanvas } from './FlutedShader'
 import usbeeStyles from '../styles/Usbee.module.css'
 
@@ -27,6 +28,7 @@ function MunselPreview() {
   const near = useNearViewport(root, '120px')
   const [ready, setReady] = React.useState(false)
   const [supported, setSupported] = React.useState(false)
+  const [started, setStarted] = React.useState(false)
 
   useEffect(() => {
     // Load the optional renderer once, after the initial page images.
@@ -43,6 +45,11 @@ function MunselPreview() {
     return () => window.removeEventListener('load', prepareModel)
   }, [])
 
+  useEffect(() => {
+    if (supported && near) setStarted(true)
+  }, [supported, near])
+
+
   return (
     <Box ref={root} position="absolute" inset={0} display="grid" placeItems="center">
       <Image as={PortfolioImage}
@@ -56,7 +63,7 @@ function MunselPreview() {
         opacity={ready ? 0 : 1}
         transition="opacity 180ms ease-out"
       />
-      {supported && (
+      {started && (
         <Box position="absolute" inset={0} opacity={ready ? 1 : 0} transition="opacity 180ms ease-out">
           <MunselModel onReady={setReady} playing={near} />
         </Box>
@@ -76,7 +83,6 @@ const HairlineDish = dynamic(
 )
 
 
-const UsbeeLaptop = dynamic(() => import('./UsbeeLaptop'), { ssr: false })
 
 const usbeePanelShader = {
   components: [

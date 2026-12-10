@@ -1,10 +1,11 @@
 import Head from 'next/head'
+import dynamic from 'next/dynamic'
 import { useEffect } from 'react'
 import Navbar from '../navbar'
 import { Box, Container } from '@chakra-ui/react'
 import { Global } from '@emotion/react'
 import Footer from '../footer'
-import FooterLand from '../FooterLand'
+const FooterLand = dynamic(() => import('../FooterLand'))
 
 const Main = ({ children, router }) => {
   const showFooter = router.pathname === '/works'
@@ -90,7 +91,6 @@ const Main = ({ children, router }) => {
             {showFooter && <Footer />}
           </Container>
         )}
-        {showFooterLand && !['/works', '/', '/contact'].includes(router.pathname) && <FooterLand />}
       </Box>
     </Box>
   )

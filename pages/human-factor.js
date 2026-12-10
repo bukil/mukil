@@ -1,8 +1,9 @@
+import useActiveBoard from '../hooks/useActiveBoard'
 import PortfolioImage from '../components/PortfolioImage'
 import styled from '@emotion/styled'
 import { Image } from '@chakra-ui/react'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import React, { useEffect, useMemo, useRef } from 'react'
+import { motion } from 'framer-motion'
 
 // Use single-letter SVGs located in `/public/hfid` (a.svg, b.svg, c.svg, ...)
 const LETTER_FILES = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s']
@@ -69,6 +70,7 @@ const Page = styled.div`
 
 const Header = styled.header`
   padding: 120px 80px 0;
+  @media (max-width: 600px) { padding-inline: 20px; }
   background: #000000;
 `
 
@@ -82,18 +84,19 @@ const Title = styled.h1`
 `
 
 const Main = styled.main`
-  padding: 0 0 60px 80px; /* left gutter only; right edge flush */
+  padding: 0 0 60px 80px;
+  @media (max-width: 600px) { padding-inline: 20px; }
   flex: 1;
   background: #000000;
 `
 
 const Grid = styled.div`
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   gap: 40px;
   align-items: start;
   @media (max-width: 960px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 `
 
@@ -187,58 +190,8 @@ const Footer = styled.footer`
 `
 
 const HumanFactor = () => {
-  const [activeIndex, setActiveIndex] = useState(0)
   const itemRefs = useRef([])
-
-  useEffect(() => {
-    let ticking = false
-
-    const computeActive = () => {
-      const refs = itemRefs.current.filter(Boolean)
-      if (!refs.length) { ticking = false; return }
-      const vh = window.innerHeight || 0
-      const viewportCenter = vh / 2
-      let bestIdx = activeIndex
-      let bestDist = Infinity
-      let foundVisible = false
-
-      refs.forEach((el, idx) => {
-        const rect = el.getBoundingClientRect()
-        const visiblePx = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0))
-        const visibleRatio = rect.height > 0 ? visiblePx / rect.height : 0
-        const center = rect.top + rect.height / 2
-        const dist = Math.abs(center - viewportCenter)
-        if (visibleRatio > 0.05) {
-          if (!foundVisible || dist < bestDist) {
-            bestIdx = idx
-            bestDist = dist
-            foundVisible = true
-          }
-        } else if (!foundVisible && dist < bestDist) {
-          bestIdx = idx
-          bestDist = dist
-        }
-      })
-      if (bestIdx !== activeIndex) setActiveIndex(bestIdx)
-      ticking = false
-    }
-
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true
-        requestAnimationFrame(computeActive)
-      }
-    }
-
-    window.addEventListener('scroll', onScroll)
-    window.addEventListener('resize', onScroll)
-    onScroll()
-
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [activeIndex])
+  const activeIndex = useActiveBoard(itemRefs)
 
   const items = useMemo(() => {
     const isCover = (f) => /^cover\./i.test(f.file)
@@ -260,45 +213,33 @@ const HumanFactor = () => {
   // Scroll-synced phone overlay:
   const phoneRef = useRef(null)
   const prototypeIndex = DISPLAY_META.findIndex((d) => (d.title || '').toLowerCase().startsWith('prototype'))
-  const [phoneProgress, setPhoneProgress] = useState(0)
-
   useEffect(() => {
-    let raf = null
-
+    let frame = 0
+    let previous
     const updatePhone = () => {
-      const idx = prototypeIndex
-      const el = itemRefs.current[idx]
-      if (!el) {
-        setPhoneProgress(0)
-        return
-      }
-      const rect = el.getBoundingClientRect()
-      const vh = window.innerHeight || document.documentElement.clientHeight || 1
-
-      // progress mapping: show up a bit later, then rise quickly
-      // startPoint: begin when section top is moderately below viewport (60% of its height)
-      // endPoint: finish when section is slightly above viewport (20% of its height)
-      const startPoint = vh + rect.height * 0.6
-      const endPoint = -rect.height * 0.2
-      let t = (startPoint - rect.top) / (startPoint - endPoint)
-      // lower exponent to accelerate progress early for faster perceived motion
-      t = Math.max(0, Math.min(1, Math.pow(t, 0.28)))
-      setPhoneProgress(t)
+      frame = 0
+      const board = itemRefs.current[prototypeIndex]
+      const phone = phoneRef.current
+      if (!board || !phone || document.hidden) return
+      const { top, height } = board.getBoundingClientRect()
+      const start = window.innerHeight + height * 0.6
+      const progress = Math.pow(Math.max(0, Math.min(1, (start - top) / (start + height * 0.2))), 0.28)
+      if (previous === progress) return
+      previous = progress
+      const y = 9600 + (-920 - 9600) * progress
+      phone.style.transform = `translate3d(0, ${y}px, 0) rotate(24deg) scale(1.25)`
+      phone.style.opacity = String(progress)
     }
-
-    const onScroll = () => {
-      if (raf) cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(updatePhone)
+    const queue = () => {
+      if (!frame) frame = requestAnimationFrame(updatePhone)
     }
-
-    window.addEventListener('scroll', onScroll)
-    window.addEventListener('resize', onScroll)
-    onScroll()
-
+    window.addEventListener('scroll', queue, { passive: true })
+    window.addEventListener('resize', queue)
+    queue()
     return () => {
-      if (raf) cancelAnimationFrame(raf)
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
+      cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', queue)
+      window.removeEventListener('resize', queue)
     }
   }, [prototypeIndex])
 
@@ -326,37 +267,17 @@ const HumanFactor = () => {
     })
   }
 
-  // compute transform for the phone overlay (pixels)
-  const phoneY = React.useMemo(() => {
-    // extend travel distance so the phone travels further to the top and stays visible longer
-    const start = 9600 // off-screen start (px) — increase so it begins much lower off-screen
-    const end = -920  // final position above the section (px) — much higher so it reaches the top
-    return start + (end - start) * (phoneProgress || 0)
-  }, [phoneProgress])
-  // Fade-in early then fade-out as it goes above the section
-  const phoneOpacity = React.useMemo(() => {
-    const p = phoneProgress || 0
-    const fadeIn = 1
-    const fadeOutStart = 1
-    if (p <= 0) return 0
-    if (p < fadeIn) return p / fadeIn
-    if (p > fadeOutStart) return Math.max(0, 1 - (p - fadeOutStart) / (1 - fadeOutStart))
-    return 1
-  }, [phoneProgress])
-
   return (
     <Page>
       <Header />
       <Main>
         <Grid>
           <LeftPane>
-            <AnimatePresence mode="wait">
               <motion.div
                 key={activeIndex}
-                initial={{ y: 12, opacity: 0 }}
+                initial={{ y: 4, opacity: 0.85 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: -12, opacity: 0 }}
-                transition={{ duration: 0.36, ease: 'easeOut' }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
               >
                 {activeIndex === 0 ? (
                   <>
@@ -405,7 +326,6 @@ A user centric study conducted through controlled experimental testing in digita
                   </>
                 )}
               </motion.div>
-            </AnimatePresence>
           </LeftPane>
           <RightPane>
             {items.map((it, idx) => {
@@ -414,7 +334,7 @@ A user centric study conducted through controlled experimental testing in digita
               return (
                 <ThumbWrap key={it.file} data-index={idx} ref={(el) => (itemRefs.current[idx] = el)}>
                   <Image as={PortfolioImage}
-                    loading="lazy"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
                     decoding="async"
                     src={src}
                     alt={it.title}
@@ -431,8 +351,9 @@ A user centric study conducted through controlled experimental testing in digita
             <div style={{ marginTop: 48, display: 'flex', justifyContent: 'center' }}>
               <div style={{ width: '100%', maxWidth: 960 }}>
                 <iframe
+                  loading="lazy"
                   title="HuFID Prototype"
-                  style={{ border: '1px solid rgba(0, 0, 0, 0.1)' }}
+                  style={{ display: 'block', width: '100%', maxWidth: 800, height: 'auto', aspectRatio: '1', border: '1px solid rgba(0, 0, 0, 0.1)' }}
                   width={800}
                   height={800}
                   src="https://embed.figma.com/proto/7kTgXJDQaFLerfcHJ4V844/HuFID?page-id=1004%3A33418&node-id=1035-224&viewport=-62%2C-1192%2C0.16&scaling=scale-down&content-scaling=fixed&starting-point-node-id=1035%3A3471&hide-ui=1&embed-host=share"
@@ -441,15 +362,12 @@ A user centric study conducted through controlled experimental testing in digita
               </div>
             </div>
               {/* Scroll-synced phone overlay — fixed and pointer-events none */}
-                <motion.div
+                <div
                   ref={phoneRef}
-                  initial={{ opacity: 0 }}
-                  animate={{ y: phoneY, opacity: phoneOpacity, rotate: 24, scale: 1.25 }}
-                  transition={{ ease: 'linear', duration: 0 }}
-                  style={{ position: 'fixed', right: '59%', width: 320, bottom: 0, zIndex: 60, pointerEvents: 'none', transformOrigin: '50% 100%' }}
+                  style={{ position: 'fixed', right: '59%', width: 320, bottom: 0, zIndex: 60, pointerEvents: 'none', transformOrigin: '50% 100%', opacity: 0 }}
                 >
-                  <Image as={PortfolioImage} src={'/hfid/phone.svg'} alt="phone" width="320px" height={'auto'} style={{ display: 'block' }} />
-                </motion.div>
+                  <Image as={PortfolioImage} src="/hfid/phone.svg" alt="phone" width="320px" height="auto" style={{ display: 'block' }} />
+                </div>
           </RightPane>
         </Grid>
       </Main>

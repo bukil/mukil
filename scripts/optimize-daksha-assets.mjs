@@ -76,7 +76,10 @@ function simplifySatelliteGeometry(geometry) {
     length += result.length
   }
   if (length === index.length) return
-  const compacted = simplified.subarray(0, length)
+  compactGeometry(geometry, simplified.subarray(0, length))
+}
+
+function compactGeometry(geometry, compacted) {
   const [remap, count] = MeshoptSimplifier.compactMesh(compacted)
   for (const [name, attribute] of Object.entries(geometry.attributes)) {
     const { array, itemSize } = attribute
@@ -94,7 +97,7 @@ function simplifySatelliteGeometry(geometry) {
   geometry.setIndex(new THREE.BufferAttribute(indices, 1))
 }
 
-async function prepareSatellite(bytes, previews) {
+async function loadGeometry(bytes) {
   const original = unpack(bytes)
   const stripped = structuredClone(original.doc)
   const removeTextures = value => {
@@ -123,7 +126,44 @@ async function prepareSatellite(bytes, previews) {
         node.material
       ).materials
   })
-  const rig = prepareFinalSatellite(gltf.scene)
+  return { original, scene: gltf.scene }
+}
+
+async function prepareBattery(bytes) {
+  const { original, scene } = await loadGeometry(bytes)
+  let sourceTriangles = 0
+  let webTriangles = 0
+  scene.traverse(node => {
+    if (!node.isMesh || !node.geometry.index) return
+    const geometry = node.geometry
+    const indices = Uint32Array.from(geometry.index.array)
+    sourceTriangles += indices.length / 3
+    const target = Math.max(24, Math.floor(indices.length * 0.15 / 3) * 3)
+    if (target >= indices.length) {
+      webTriangles += indices.length / 3
+      return
+    }
+    for (const [name, attribute] of Object.entries(geometry.attributes)) {
+      const { itemSize, count } = attribute
+      const values = new Float32Array(count * itemSize)
+      for (let vertex = 0; vertex < count; vertex++)
+        for (let axis = 0; axis < itemSize; axis++)
+          values[vertex * itemSize + axis] = attribute.getComponent(vertex, axis)
+      geometry.setAttribute(name, new THREE.BufferAttribute(values, itemSize))
+    }
+    const [simplified] = MeshoptSimplifier.simplify(
+      indices, geometry.getAttribute('position').array, 3, target, 0.005
+    )
+    compactGeometry(geometry, simplified)
+    webTriangles += simplified.length / 3
+  })
+  console.log(`Daksha battery: ${sourceTriangles} → ${webTriangles} triangles`)
+  return exportWithTextures(scene, original)
+}
+
+async function prepareSatellite(bytes, previews) {
+  const { original, scene } = await loadGeometry(bytes)
+  const rig = prepareFinalSatellite(scene)
   const model = rig.model
   previews.satellite = prepareDakshaPreview(model)
   const paths = []
@@ -207,6 +247,10 @@ async function prepareSatellite(bytes, previews) {
   model.userData.optimizedSatellite = true
   model.userData.assemblyGuidePaths = paths
   model.userData.assemblyPieces = pieces
+  return exportWithTextures(model, original)
+}
+
+async function exportWithTextures(model, original) {
   const exported = unpack(
     Buffer.from(
       await new GLTFExporter().parseAsync(model, {
@@ -326,10 +370,9 @@ const urls = {}
 const previews = {}
 for (const [name, input, maxSize] of assets) {
   const originalSource = inputBytes.get(name)
-  const source =
-    name === 'satellite'
-      ? await prepareSatellite(originalSource, previews)
-      : originalSource
+  let source = originalSource
+  if (name === 'satellite') source = await prepareSatellite(originalSource, previews)
+  if (name === 'battery') source = await prepareBattery(originalSource)
   const jsonLength = source.readUInt32LE(12)
   const doc = JSON.parse(source.subarray(20, 20 + jsonLength))
   const binary = source.subarray(28 + jsonLength)

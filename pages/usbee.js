@@ -2,6 +2,7 @@ import Head from 'next/head'
 import PortfolioImage from '../components/PortfolioImage'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import useAmbientVideo from '../components/c2c/useAmbientVideo'
 import { createPortal } from 'react-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
@@ -71,6 +72,8 @@ function Screenshot({ name }) {
 }
 
 export default function Usbee() {
+  const videoRef = useRef(null)
+  useAmbientVideo(videoRef)
   const pageRef = useRef(null)
   const openingRef = useRef(null)
   const [warningVisible, setWarningVisible] = useState(false)
@@ -220,11 +223,13 @@ export default function Usbee() {
       <div className={styles.demo} data-usbee-demo>
         <video
           className={styles.demoVideo}
-          src="/images/usbee/demo.mp4"
+          ref={videoRef}
+          data-src="/images/usbee/demo.mp4"
+          poster="/images/usbee/desktop.webp"
+          preload="none"
           aria-label="USBee app demonstration"
           width={1602}
           height={1044}
-          autoPlay
           loop
           muted
           playsInline

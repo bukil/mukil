@@ -9,6 +9,7 @@ import {
 } from '@chakra-ui/react'
 import { Fragment, useRef, useState } from 'react'
 import useProjectScroll from '../hooks/useProjectScroll'
+import usePortfolioPrefetch from '../hooks/usePortfolioPrefetch'
 import scrollStyles from '../styles/ProjectScroll.module.css'
 import { Global } from '@emotion/react'
 
@@ -107,6 +108,7 @@ const Home = () => {
   const textSectionRef = useRef(null)
 
   useProjectScroll(pageRef)
+  usePortfolioPrefetch()
 
   const bgColor = '#F4F4F0'
   const textColor = '#1A1A1A'

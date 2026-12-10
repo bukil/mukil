@@ -7,10 +7,6 @@ export default class Document extends NextDocument {
     return (
       <Html lang="en">
         <Head>
-          {/* Preconnect to Google Fonts early */}
-          <link rel="preconnect" href="https://fonts.googleapis.com" />
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-
           {isHome && (
             <link rel="preload" href="/fonts/Ogg-Roman.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
           )}

@@ -72,7 +72,6 @@ const ScrollIndicator = styled.div`
   border-radius: 9999px;
   border: 1px solid rgba(0, 0, 0, 0.15);
   background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -90,7 +89,6 @@ const ContentWrapper = styled(Box)`
 // Accessible, bright-mode project panel with fixed dimensions matching Works
 const ProjectPanel = ({
   title,
-  rightText = 'Placeholder',
   hoverTitle: _hoverTitle,
   description: _description,
   imageSrc,
@@ -109,8 +107,7 @@ const ProjectPanel = ({
       onClick={onClick}
       cursor={onClick ? 'pointer' : undefined}
     >
-      {/* Title on left, placeholder on right outside the panel, very close to the panel */}
-      {(title || (rightText ?? 'Placeholder')) && (
+      {title && (
         <Box
           mb="6px"
           display="flex"
@@ -130,19 +127,6 @@ const ProjectPanel = ({
           >
             {title}
           </Text>
-          {(rightText ?? 'Placeholder') && (
-            <Text
-              fontSize={{ base: '9.5px', md: '10.5px' }}
-              fontFamily="'GT Walsheim', 'GT Walsheim Pro', -apple-system, BlinkMacSystemFont, sans-serif"
-              fontWeight="700"
-              letterSpacing="0.02em"
-              color="#2f2f2f97"
-              lineHeight="1.2"
-              textAlign="right"
-            >
-              {rightText ?? 'Placeholder'}
-            </Text>
-          )}
         </Box>
       )}
 
@@ -356,7 +340,6 @@ function WorksGrid() {
           <NextLink href="/c2c" aria-label="Explore C2C — Cube to Cube">
             <ProjectPanel
               title="C2C"
-              rightText="Placeholder"
               imageSrc="/images/works/c2cf.png"
               imageAlt="C2C physical interaction cube controller"
               accentColor="#0d9488"
@@ -375,7 +358,6 @@ function WorksGrid() {
           >
             <ProjectPanel
               title="Data visualisation: LHC, Speed of Light"
-              rightText="Placeholder"
               accentColor="#232327"
               customContent={<LhcRingGraphic />}
             />
@@ -393,7 +375,6 @@ function WorksGrid() {
           >
             <ProjectPanel
               title="Data Vizualisation"
-              rightText="Placeholder"
               accentColor="#232327"
               customContent={<DataVizPlotGraphic />}
             />
@@ -409,7 +390,6 @@ function WorksGrid() {
             >
               <ProjectPanel
                 title="Microinteraction"
-                rightText="Placeholder"
                 accentColor="#232327"
                 customContent={<MicrointeractionGraphic />}
               />
@@ -477,24 +457,17 @@ const Works = () => {
       )
     }, bigTextRef)
 
-    // Add scroll effect
+    const elements = [bigTextRef.current, scrollIndicatorRef.current].filter(Boolean)
+    const setOpacity = gsap.quickSetter(elements, 'opacity')
+    let lastOpacity
     const handleScroll = () => {
-      const scrollPosition = window.scrollY
-      const fadeStart = 0
-      const fadeEnd = 300 // Reduced fade distance for quicker fade out
-
-      const elements = [bigTextRef.current, scrollIndicatorRef.current].filter(Boolean)
-      if (elements.length) {
-        const opacity = Math.max(0, 1 - (scrollPosition - fadeStart) / (fadeEnd - fadeStart))
-        gsap.to(elements, {
-          opacity: opacity,
-          duration: 0.1,
-          ease: 'none'
-        })
-      }
+      const opacity = Math.max(0, 1 - window.scrollY / 300)
+      if (opacity === lastOpacity) return
+      lastOpacity = opacity
+      setOpacity(opacity)
     }
-
-    window.addEventListener('scroll', handleScroll)
+    handleScroll()
+    window.addEventListener('scroll', handleScroll, { passive: true })
     return () => {
       window.removeEventListener('scroll', handleScroll)
       ctx.revert()

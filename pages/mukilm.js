@@ -364,8 +364,8 @@ const Mukilm = () => {
                 >
                   <Box mb={3}>
                     <Image as={PortfolioImage}
-                      src="/images/works/apple.jpg"
-                      alt="Apple September 2024 Event"
+                      src="/images/home/apple-480.webp"
+                      alt="Apple project artwork"
                       w="100%"
                       borderRadius="14px"
                       boxShadow="0 2px 12px rgba(49,130,206,0.10)"

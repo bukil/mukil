@@ -5,6 +5,7 @@ const Fonts = () => (
       src: url('/fonts/BaseNeueTrial-SuperCnSmBdObl.ttf') format('truetype');
       font-weight: 900;
       font-style: italic;
+      font-display: swap;
     }
 
     @font-face {

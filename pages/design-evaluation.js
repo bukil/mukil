@@ -16,10 +16,10 @@ const DesignEvaluation = () => {
 				<Box position="fixed" top={0} left={0} right={0} bottom={0} bg="white" zIndex={-1} />
 					{/* SVG series full-bleed */}
 			<Box w="100vw" ml="calc(50% - 50vw)" py={{ base: 0, md: 0 }}>
-				{svgSeries.map((name) => (
+				{svgSeries.map((name, index) => (
 					<Box key={name} as="figure">
 						<Image as={PortfolioImage}
-                    loading="lazy"
+                    loading={index === 0 ? 'eager' : 'lazy'}
                     decoding="async"
 							src={`/gpt/${name}`}
 							alt={`GPT evaluation figure ${name}`}
@@ -43,6 +43,7 @@ const DesignEvaluation = () => {
 							<AspectRatio ratio={16 / 9}>
 								<Box
 									as="iframe"
+									loading="lazy"
 									title="Figma — GPT Design Evaluation"
 									src="https://embed.figma.com/proto/ljPaoKRHVC9aV1Z1IyAhbj/GPT-Design-Evaluation?page-id=229%3A582&node-id=288-1587&p=f&viewport=372%2C514%2C0.17&scaling=scale-down&content-scaling=fixed&starting-point-node-id=288%3A1587&embed-host=share&hide-ui=1&background=transparent"
 									style={{ border: '1px solid rgba(0, 0, 0, 0.1)' }}

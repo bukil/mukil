@@ -51,7 +51,8 @@ export default function useProjectScroll(pageRef) {
 
       // Native view timelines follow Lenis's actual scroll position. Use GSAP
       // for browsers without full view-timeline / animation-range support.
-      if (!CSS.supports('(animation-timeline: view()) and (animation-range: entry)')) {
+      const usesScrollTriggers = !CSS.supports('(animation-timeline: view()) and (animation-range: entry)')
+      if (usesScrollTriggers) {
         root.querySelectorAll('[data-project-row]').forEach(row => {
           const card = row.querySelector('[data-project-card]')
           const artwork = row.querySelector('[data-project-artwork]')
@@ -86,20 +87,21 @@ export default function useProjectScroll(pageRef) {
         })
       }
 
-      let active = true
-      const refresh = () => {
-        if (!active) return
-        lenis.resize()
-        ScrollTrigger.refresh()
-      }
-      document.fonts.ready.then(refresh)
-      root.addEventListener('load', refresh, true)
+      let refreshFrame = 0
+      const resizeObserver = usesScrollTriggers ? new ResizeObserver(() => {
+        if (refreshFrame) return
+        refreshFrame = requestAnimationFrame(() => {
+          refreshFrame = 0
+          ScrollTrigger.refresh()
+        })
+      }) : null
+      resizeObserver?.observe(root)
       root.dataset.scrollEngine = 'lenis'
 
       return () => {
-        active = false
         modalObserver.disconnect()
-        root.removeEventListener('load', refresh, true)
+        resizeObserver?.disconnect()
+        cancelAnimationFrame(refreshFrame)
         gsap.ticker.remove(tick)
         lenis.off('scroll', ScrollTrigger.update)
         lenis.destroy()

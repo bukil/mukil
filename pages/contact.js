@@ -40,6 +40,8 @@ const Contact = () => {
   return (
     <>
       <Head>
+        <link rel="preload" href="/fonts/WhyteInktrap-Super.ttf" as="font" type="font/ttf" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/site/michroma-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <title>Contact | Mukil Kumar — IDC IIT Bombay</title>
         <meta name="description" content="Connect with Mukil Kumar — Product Designer and Interaction Designer from IDC School of Design, IIT Bombay. Open for collaborations, projects, and discussions." />
         <meta name="keywords" content="Contact Mukil, Mukil Kumar, Mukil, Mukil IITB, Mukil IDC, Hire Mukil, Interaction Designer Contact" />
@@ -117,16 +119,20 @@ const Contact = () => {
           </Section>
           <Box
             position="fixed"
-            bottom="-30%"
-            left="0"
-            right="0"
+            inset="0"
             textAlign="center"
             zIndex="0"
             pointerEvents="none"
-            overflow="visible"
+            overflow="hidden"
+            aria-hidden="true"
           >
             <Text
+              position="absolute"
+              bottom="-30%"
+              insetInline="0"
               fontSize={{ base: "20rem", md: "30rem" }}
+              height={{ base: "40rem", md: "60rem" }}
+              whiteSpace="nowrap"
               fontFamily="'BaseNeueTrial', sans-serif"
               fontWeight="900"
               lineHeight="2"

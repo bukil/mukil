@@ -92,9 +92,17 @@ export function ShaderCanvas({ preset }) {
     let disposed = false
     let shader
     let removeMouseListener
+    let visible = false
+    let started = false
+    const syncPlayback = () => {
+      if (visible && !document.hidden) shader?.resume()
+      else shader?.pause()
+    }
     const observer = new IntersectionObserver(async ([entry]) => {
-      if (!entry.isIntersecting) return
-      observer.disconnect()
+      visible = entry.isIntersecting
+      syncPlayback()
+      if (!visible || started) return
+      started = true
       try {
         const adapter = await navigator.gpu.requestAdapter()
         if (disposed || !adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter) return
@@ -106,17 +114,22 @@ export function ShaderCanvas({ preset }) {
           onError: () => { canvas.style.opacity = '0' }
         })
         if (disposed) shader.destroy()
-        else if (preset === landingPreset && !shader.getFailureReason()) {
-          removeMouseListener = bindMouseAberration(canvas.closest('section'), shader, motion)
+        else {
+          syncPlayback()
+          if (preset === landingPreset && !shader.getFailureReason()) {
+            removeMouseListener = bindMouseAberration(canvas.closest('section'), shader, motion)
+          }
         }
       } catch {
         canvas.style.opacity = '0'
       }
     }, { rootMargin: '150px' })
     observer.observe(canvas)
+    document.addEventListener('visibilitychange', syncPlayback)
     return () => {
       disposed = true
       observer.disconnect()
+      document.removeEventListener('visibilitychange', syncPlayback)
       removeMouseListener?.()
       shader?.destroy()
     }

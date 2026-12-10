@@ -1,8 +1,9 @@
+import useActiveBoard from '../hooks/useActiveBoard'
 import PortfolioImage from '../components/PortfolioImage'
 import styled from '@emotion/styled'
 import { Image } from '@chakra-ui/react'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import React, { useMemo, useRef } from 'react'
+import { motion } from 'framer-motion'
 
 // Map each SVG to a title, description, and concise use cases for the left pane
 const DESIGN_SYSTEM_ITEMS = [
@@ -171,61 +172,8 @@ const Footer = styled.footer`
 `
 
 const DesignSystem = () => {
-  const [activeIndex, setActiveIndex] = useState(0)
   const itemRefs = useRef([])
-
-  useEffect(() => {
-    let ticking = false
-
-    const computeActive = () => {
-      const refs = itemRefs.current.filter(Boolean)
-      if (!refs.length) { ticking = false; return }
-      const vh = window.innerHeight || 0
-      const viewportCenter = vh / 2
-      let bestIdx = activeIndex
-      let bestDist = Infinity
-      let foundVisible = false
-
-      refs.forEach((el, idx) => {
-        const rect = el.getBoundingClientRect()
-        const visiblePx = Math.max(0, Math.min(rect.bottom, vh) - Math.max(rect.top, 0))
-        const visibleRatio = rect.height > 0 ? visiblePx / rect.height : 0
-        const center = rect.top + rect.height / 2
-        const dist = Math.abs(center - viewportCenter)
-        if (visibleRatio > 0.05) {
-          // Prefer items visibly in viewport
-          if (!foundVisible || dist < bestDist) {
-            bestIdx = idx
-            bestDist = dist
-            foundVisible = true
-          }
-        } else if (!foundVisible && dist < bestDist) {
-          // Fallback to nearest center when none visible
-          bestIdx = idx
-          bestDist = dist
-        }
-      })
-      if (bestIdx !== activeIndex) setActiveIndex(bestIdx)
-      ticking = false
-    }
-
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true
-        requestAnimationFrame(computeActive)
-      }
-    }
-
-    window.addEventListener('scroll', onScroll)
-    window.addEventListener('resize', onScroll)
-    // Initial sync
-    onScroll()
-
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      window.removeEventListener('resize', onScroll)
-    }
-  }, [activeIndex])
+  const activeIndex = useActiveBoard(itemRefs)
 
   const items = useMemo(() => {
     // Keep Cover first if present, then sort remaining by leading number in filename
@@ -254,13 +202,11 @@ const DesignSystem = () => {
       <Main>
         <Grid>
           <LeftPane>
-            <AnimatePresence mode="wait">
               <motion.div
                 key={activeIndex}
-                initial={{ y: 12, opacity: 0 }}
+                initial={{ y: 4, opacity: 0.85 }}
                 animate={{ y: 0, opacity: 1 }}
-                exit={{ y: -12, opacity: 0 }}
-                transition={{ duration: 0.36, ease: 'easeOut' }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
               >
                 {activeIndex === 0 ? (
                   <>
@@ -291,7 +237,6 @@ const DesignSystem = () => {
                   </>
                 )}
               </motion.div>
-            </AnimatePresence>
           </LeftPane>
           <RightPane>
             {items.map((it, idx) => {
@@ -300,7 +245,7 @@ const DesignSystem = () => {
               return (
                 <ThumbWrap key={it.file} data-index={idx} ref={(el) => (itemRefs.current[idx] = el)}>
                   <Image as={PortfolioImage}
-                    loading="lazy"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
                     decoding="async"
                     src={src}
                     alt={it.title}

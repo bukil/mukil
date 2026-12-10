@@ -2,12 +2,12 @@
 export const SCENE_ASSETS = {
   "satellite": "/models/optimized/satellite-c492ac2b7bea.glb",
   "headset": "/models/optimized/headset-0255f202351f.glb",
-  "battery": "/models/optimized/battery-c05aeb72629c.glb",
+  "battery": "/models/optimized/battery-dbcade4d44e4.glb",
   "munsel": "/models/optimized/munsel-5ef01dd981dd.glb",
   "preview": "/models/optimized/preview-8771a2c04692.json"
 }
 export const SCENE_ASSET_INPUTS = {
-  "pipeline": "54734f1e3ff0faef83c6abf8cd1813eea79bb87e9a518cb6374a6cb7b64c8b1f",
+  "pipeline": "0f4f886181b284c53097b3f8a849ee6d897736d21d8674b786c7c2b1e65d4653",
   "satellite": "5409078d6d63c3e5f94a37cd5bf92494764f543f181c052a150dddb90ce9ad7f",
   "headset": "32c0cb71ee9b46fcf0a0c1d222dfc5eed21df8f3ee16d126620c7e780be8e9e6",
   "battery": "c05aeb72629c1f90c26873b291ea04c338d046917a5eed1b1d158855639ddf07",
