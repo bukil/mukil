@@ -59,6 +59,13 @@ const displayFont = localFont({
   display: 'swap'
 })
 
+const headlineFont = localFont({
+  src: '../public/fonts/Cosmic-Regular.otf',
+  weight: '400',
+  variable: '--daksha-headline',
+  display: 'swap'
+})
+
 export default function DakshaInOrbit() {
   const rootRef = useRef(null)
   const lenisRef = useRef(null)
@@ -337,7 +344,7 @@ export default function DakshaInOrbit() {
 
   return (
     <div
-      className={`${styles.page} ${styles.storyPage} ${displayFont.variable}`}
+      className={`${styles.page} ${styles.storyPage} ${displayFont.variable} ${headlineFont.variable}`}
       ref={rootRef}
       data-motion={motionEnabled ? 'full' : 'reduced'}
       data-assembly={assembling}
