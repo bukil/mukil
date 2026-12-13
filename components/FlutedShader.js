@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { bindPointerAberration } from '../lib/pointer-aberration'
 
 const panelPreset = {
   components: [
@@ -30,60 +31,27 @@ const landingPreset = {
   ]
 }
 
-function bindMouseAberration(section, shader, motion) {
-  let previous
-  let lastMove = 0
-  let lastFrame = 0
-  let frame = 0
-  let target = 0
-  let strength = 0
-
-  function draw(now) {
-    const dt = Math.min(64, now - lastFrame)
-    lastFrame = now
-    if (now - lastMove > 70) target = 0
-    strength += (target - strength) * (1 - Math.exp(-dt / (target > strength ? 45 : 180)))
-    if (target === 0 && strength < .003) strength = 0
-    shader.update('glass', { aberration: Math.max(restingAberration, strength) })
-    frame = strength || target ? requestAnimationFrame(draw) : 0
-  }
-
-  function move(event) {
-    if (event.pointerType !== 'mouse' || motion.matches) return
-    const now = performance.now()
-    if (previous && now - lastMove < 180) {
-      const distance = Math.hypot(event.clientX - previous.x, event.clientY - previous.y)
-      target = Math.min(1, distance / Math.max(1, now - lastMove) / 1.5)
-      if (!frame) {
-        lastFrame = now
-        frame = requestAnimationFrame(draw)
-      }
-    }
-    previous = { x: event.clientX, y: event.clientY }
-    lastMove = now
-  }
-
-  function reset() {
-    previous = null
-    target = 0
-  }
-
-  section.addEventListener('pointermove', move, { passive: true })
-  section.addEventListener('pointerleave', reset)
-  window.addEventListener('blur', reset)
-  return () => {
-    cancelAnimationFrame(frame)
-    section.removeEventListener('pointermove', move)
-    section.removeEventListener('pointerleave', reset)
-    window.removeEventListener('blur', reset)
+const symbolsPalette = {
+  swirl: { colorA: '#fcfaf1', colorB: '#e3f2eb' },
+  flow: {
+    baseColor: '#f6f4ea', downColor: '#58ac95', leftColor: '#195cdb',
+    rightColor: '#0d986e', upColor: '#80b6cf'
   }
 }
 
-export default function FlutedShader({ landing = false }) {
-  return <ShaderCanvas preset={landing ? landingPreset : panelPreset} />
+const symbolsPreset = {
+  components: landingPreset.components.map(component => ({
+    ...component,
+    props: { ...component.props, ...symbolsPalette[component.id] }
+  }))
 }
 
-export function ShaderCanvas({ preset }) {
+export default function FlutedShader({ landing = false, symbols = false, redrawRef }) {
+  const preset = symbols ? symbolsPreset : landing ? landingPreset : panelPreset
+  return <ShaderCanvas preset={preset} interactive={landing || symbols} symbols={symbols} redrawRef={redrawRef} />
+}
+
+export function ShaderCanvas({ preset, interactive = false, symbols = false, redrawRef }) {
   const ref = useRef(null)
   useEffect(() => {
     const canvas = ref.current
@@ -92,6 +60,7 @@ export function ShaderCanvas({ preset }) {
     let disposed = false
     let shader
     let removeMouseListener
+    let glass
     let visible = false
     let started = false
     const syncPlayback = () => {
@@ -106,18 +75,42 @@ export function ShaderCanvas({ preset }) {
       try {
         const adapter = await navigator.gpu.requestAdapter()
         if (disposed || !adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter) return
-        const { createShader } = await import('shaders/js')
+        const [{ createShader }, effect] = await Promise.all([
+          import('shaders/js'),
+          symbols ? import('../lib/apple-symbol-glass') : null
+        ])
         if (disposed) return
-        shader = await createShader(canvas, preset, {
+        const target = canvas.closest('[data-shader-interaction], section')
+        const composition = effect ? {
+          ...preset,
+          components: [{ id: effect.glassId, type: effect.glassEffect.name, children: preset.components }]
+        } : preset
+        shader = await createShader(canvas, composition, {
+          components: effect ? [effect.glassEffect] : undefined,
           disableTelemetry: true,
-          onReady: () => { if (!disposed) canvas.style.opacity = '1' },
-          onError: () => { canvas.style.opacity = '0' }
+          onReady: () => {
+            if (disposed) return
+            canvas.style.opacity = '1'
+            if (effect && target) target.dataset.refractiveGlass = ''
+          },
+          onError: () => {
+            canvas.style.opacity = '0'
+            if (effect && target) delete target.dataset.refractiveGlass
+          }
         })
         if (disposed) shader.destroy()
         else {
           syncPlayback()
-          if (preset === landingPreset && !shader.getFailureReason()) {
-            removeMouseListener = bindMouseAberration(canvas.closest('section'), shader, motion)
+          if (target && !shader.getFailureReason()) {
+            if (effect && redrawRef) {
+              glass = effect.trackSymbolGlass(target, shader)
+              redrawRef.current = glass.requestDraw
+            }
+            if (interactive) {
+              removeMouseListener = bindPointerAberration(target, motion, strength => {
+                shader.update('glass', { aberration: Math.max(restingAberration, strength) })
+              })
+            }
           }
         }
       } catch {
@@ -131,8 +124,14 @@ export function ShaderCanvas({ preset }) {
       observer.disconnect()
       document.removeEventListener('visibilitychange', syncPlayback)
       removeMouseListener?.()
+      glass?.dispose()
+      if (symbols) {
+        const target = canvas.closest('[data-shader-interaction], section')
+        if (target) delete target.dataset.refractiveGlass
+        if (redrawRef) redrawRef.current = null
+      }
       shader?.destroy()
     }
-  }, [preset])
+  }, [preset, interactive, symbols, redrawRef])
   return <canvas ref={ref} aria-hidden="true" style={{ width: '100%', height: '100%', display: 'block', opacity: 0 }} />
 }

@@ -1,180 +1,258 @@
-import { imageSet, webpImage } from '../lib/portfolio-images.mjs'
 import Head from 'next/head'
+import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/router'
-import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
+import { useRouter } from 'next/router'
+import AppleDesignGallery from '../components/AppleDesignGallery'
+import AppleSymbolPanel, { animateAppleSymbols, animateVerticalSymbolWires } from '../components/AppleSymbolPanel'
 import FlutedShader from '../components/FlutedShader'
-import ApplePasswordModal from '../components/ApplePasswordModal'
+import { appleScreens } from '../lib/apple-project-media.mjs'
 import styles from '../styles/AppleProject.module.css'
 
+const ApplePasswordModal = dynamic(() => import('../components/ApplePasswordModal'))
+
+// To replace a chapter screenshot with a clip, add video: '/path/to/clip.mp4'.
+const preview = {
+  structure: { screen: 'hig-library', alt: 'Accessibility APIs in the design guidelines library' },
+  knowledge: { screen: 'hig-assistant', alt: 'The AI assistant alongside Apple design guidelines' },
+  interaction: { screen: 'hig-preview', alt: 'An AI conversation alongside a generated interface preview' }
+}
+
 const chapters = [
-  ['overview', 'Apple design system', 'The design system app', 'An AI guide to Apple HIG', '#e8e4dd'],
-  ['context', 'Design context', 'Working with the guidelines', 'Questions designers bring', '#d7e2cb'],
-  ['structure', 'App structure', 'Library navigation', 'Search entry points', '#bdcde4'],
-  ['foundations', 'Foundations', 'Design tokens', 'Type and color', '#e9d2db'],
-  ['components', 'Component library', 'Patterns and variants', 'Usage guidance', '#eed9b4'],
-  ['knowledge', 'Knowledge base', 'Guideline sources', 'Content structure', '#bcdad3'],
-  ['retrieval', 'Retrieval', 'Query context', 'Relevant passages', '#d1c8e2'],
-  ['generation', 'Answer design', 'Grounded responses', 'Source citations', '#e9c6b8'],
-  ['interaction', 'Interaction design', 'Asking a question', 'Exploring an answer', '#d5dfc3'],
-  ['evaluation', 'Evaluation', 'Design system coverage', 'Answer quality', '#c2d5df']
+  {
+    id: 'context',
+    title: 'Design context',
+    topics: ['Working with the guidelines', 'Questions designers bring']
+  },
+  {
+    id: 'structure',
+    title: 'The design system',
+    topics: ['App structure', 'Foundations', 'Component library']
+  },
+  {
+    id: 'knowledge',
+    title: 'An AI guide to Apple HIG',
+    topics: ['Knowledge base', 'Retrieval', 'Answer design']
+  },
+  {
+    id: 'interaction',
+    title: 'Interaction and evaluation',
+    topics: ['Asking a question', 'Exploring an answer', 'Answer quality']
+  }
 ]
 
+const projectTags = ['UI/UX', 'AI', 'Guardrails', 'Design System', 'Generative Design']
+
+const topicAnchors = {
+  Foundations: 'foundations',
+  'Component library': 'components',
+  Retrieval: 'retrieval',
+  'Answer design': 'generation',
+  'Answer quality': 'evaluation'
+}
+
+const isUnlocked = () => localStorage.getItem('apple_project_unlocked') === 'rollno43'
+
+/* eslint-disable @next/next/no-img-element */
+function LaptopMockup({ screen, alt, video, caption }) {
+  const variants = appleScreens[screen]
+  const [, fallback, width, height] = variants[1]
+  const sizes = '(max-width: 760px) 82vw, (max-width: 1370px) 42vw, 530px'
+  const srcSet = format => variants.map(variant => `${variant[format]} ${variant[2]}w`).join(', ')
+
+  return (
+    <figure className={styles.artwork}>
+      <div className={styles.artworkGrid} aria-hidden="true" />
+      <div className={styles.laptop}>
+        <div className={styles.display}>
+          {video ? (
+            <video
+              src={video}
+              aria-label={alt}
+              poster={fallback}
+              controls
+              playsInline
+              preload="none"
+            />
+          ) : (
+            <picture>
+              <source type="image/jxl" sizes={sizes} srcSet={srcSet(0)} />
+              <img
+                src={fallback}
+                srcSet={srcSet(1)}
+                sizes={sizes}
+                width={width}
+                height={height}
+                alt={alt}
+                loading="lazy"
+                fetchPriority="low"
+                decoding="async"
+              />
+            </picture>
+          )}
+        </div>
+        <div className={styles.laptopBase} aria-hidden="true" />
+      </div>
+      {caption && <figcaption className={styles.caption}>{caption}</figcaption>}
+    </figure>
+  )
+}
+
 function Project() {
-  const root = useRef(null)
-  const scroll = useRef(null)
-  const [active, setActive] = useState(0)
+  const stageRef = useRef(null)
+  const statementRef = useRef(null)
+  const projectTypeRef = useRef(null)
+  const symbolPanelRef = useRef(null)
+  const symbolRedrawRef = useRef(null)
+
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger)
+    const stage = stageRef.current
     const media = gsap.matchMedia()
-    media.add({ animated: '(prefers-reduced-motion: no-preference)', reduced: '(prefers-reduced-motion: reduce)' }, context => {
-      const animated = context.conditions.animated
-      const lenis = animated ? new Lenis({ lerp: 0.09 }) : null
-      scroll.current = lenis
-      const tick = time => lenis.raf(time * 1000)
-      if (lenis) {
-        lenis.on('scroll', ScrollTrigger.update)
-        gsap.ticker.add(tick)
+    media.add({
+      desktop: '(min-width: 781px)',
+      motion: '(prefers-reduced-motion: no-preference)',
+      shortTouch: '(max-height: 499px) and (hover: none)'
+    }, ({ conditions }) => {
+      if (!conditions.motion) return
+      if (!conditions.desktop || conditions.shortTouch) {
+        return animateVerticalSymbolWires(symbolPanelRef.current, () => symbolRedrawRef.current?.())
       }
-      root.current.querySelectorAll('section').forEach((section, i) => {
-        ScrollTrigger.create({
-          trigger: section, start: 'top center', end: 'bottom center',
-          onToggle: self => { if (self.isActive) setActive(i) }
-        })
-        if (!animated) return
-        const panel = section.querySelector('figure')
-        const header = section.querySelector('header')
-        const letters = header.querySelectorAll('[data-letter]')
-        const words = header.querySelectorAll('[data-word]')
-        const titleStarts = [
-          { yPercent: 115, rotation: 12 },
-          { yPercent: -112, rotationX: -76, transformPerspective: 460 },
-          { xPercent: -105, skewX: -14, opacity: 0 },
-          { yPercent: 82, scaleY: .35, transformOrigin: 'center bottom' }
-        ]
-        const direction = i % 2 ? -1 : 1
-        const masks = [
-          'inset(31% 25% 31% 25% round 45%)',
-          'inset(0% 82% 0% 0% round 2%)',
-          'inset(48% 8% 45% 8% round 12%)'
-        ]
-        const panelStarts = {
-          structure: { xPercent: 36, rotationY: -38, transformOrigin: 'left center' },
-          components: { rotationX: 58, yPercent: 12, transformOrigin: 'center bottom' },
-          retrieval: { scale: 1.45, rotation: -12 },
-          interaction: { xPercent: -28, skewX: -12 },
-          evaluation: { yPercent: 22, rotationX: -28, scale: .74 }
-        }
-        const entrance = gsap.timeline(i === 0 ? {} : {
-          scrollTrigger: { trigger: section, start: 'top 96%', end: 'top 12%', scrub: true }
-        })
-        if (panel) entrance.fromTo(panel, {
-            clipPath: masks[i % masks.length], rotation: direction * 7, scale: .88,
-            ...panelStarts[section.id]
-          }, {
-            clipPath: 'inset(0% 0% 0% 0% round 0%)', rotation: 0,
-            xPercent: 0, yPercent: 0, rotationX: 0, rotationY: 0, skewX: 0,
-            scale: 1, duration: .95, ease: 'power3.inOut'
-          }, 0)
-        entrance.from(letters.length ? letters : words, {
-            ...titleStarts[i % titleStarts.length],
-            stagger: { amount: .22, from: i % 4 === 3 ? 'center' : 'start' },
-            duration: .52, ease: 'power3.out'
-          }, i === 0 ? .12 : .43)
-          .from(header.querySelectorAll('[data-caption]'), {
-            xPercent: index => i % 2 ? 0 : (index ? 105 : -105),
-            yPercent: i % 2 ? 112 : 0, stagger: .1, duration: .48, ease: 'power3.out'
-          }, .72)
-        if (panel) entrance.from(panel.querySelector('span'), {
-            xPercent: 32 * direction, scale: 1.4, duration: .86, ease: 'power2.out'
-          }, .12)
-        if (i > 0) {
-          const sideways = i % 3 === 2
-          gsap.fromTo(section.querySelectorAll('[data-shutter]'), {
-            scaleX: 1, scaleY: 1,
-            transformOrigin: sideways ? 'right center' : 'center top'
-          }, {
-            scaleX: sideways ? 0 : 1, scaleY: sideways ? 1 : 0,
-            ease: 'power2.inOut', stagger: { each: .075, from: i % 3 === 0 ? 'center' : 'start' },
-            scrollTrigger: { trigger: section, start: 'top bottom', end: 'top 42%', scrub: true }
-          })
-        }
-        if (i < chapters.length - 1) {
-          const exit = gsap.timeline({
-            scrollTrigger: { trigger: section, start: 'bottom 78%', end: 'bottom top', scrub: true }
-          })
-          exit.to(header, { yPercent: -14, ease: 'power2.in' }, 0)
-          if (panel) exit.to(panel, { yPercent: -9, rotation: -4 * direction, ease: 'power2.in' }, 0)
+
+      stage.dataset.pinnedIntro = ''
+      const statement = statementRef.current
+      const projectType = projectTypeRef.current
+      gsap.set([statement, projectType], { xPercent: 100 })
+      gsap.timeline({
+        defaults: { ease: 'none' },
+        scrollTrigger: {
+          trigger: stage,
+          start: 'top top',
+          end: '+=480%',
+          pin: true,
+          scrub: true
         }
       })
-      ScrollTrigger.refresh()
+        .to(statement, { xPercent: 0, duration: 0.77 }, 0.03)
+        .to(projectType, { xPercent: 0, duration: 0.77 }, 1.03)
+        .to(projectType, { xPercent: 0, duration: 0.2 })
+
+      const symbolPanel = symbolPanelRef.current
+      const symbols = animateAppleSymbols(symbolPanel, () => symbolRedrawRef.current?.())
+      ScrollTrigger.create({
+        trigger: symbolPanel,
+        animation: symbols.timeline,
+        start: 'top top',
+        end: '+=900%',
+        pin: true,
+        scrub: true,
+        invalidateOnRefresh: true
+      })
+
       return () => {
-        if (lenis) gsap.ticker.remove(tick)
-        lenis?.destroy()
-        scroll.current = null
+        delete stage.dataset.pinnedIntro
+        symbols.cleanup()
       }
     })
+
+    const target = window.location.hash.slice(1)
+    if (target) document.getElementById(target)?.scrollIntoView()
     return () => media.revert()
   }, [])
-  const pearl = '/images/apple-project/fluted-pearl.webp'
-  const grain = '/images/apple-project/fine-grain.png'
-  const backgrounds = {
-    '--fluted-image': `url("${webpImage(pearl)}")`,
-    '--fluted-image-set': imageSet(pearl),
-    '--grain-image': `url("${webpImage(grain)}")`,
-    '--grain-image-set': imageSet(grain)
-  }
-  return <main ref={root} className={styles.page} style={backgrounds}>
-    <nav className={styles.spy} aria-label="Project chapters">
-      <span aria-hidden="true">{chapters[active][1]}</span>
-      {chapters.map(([id, title], i) => <a key={id} href={'#' + id} title={title}
-        aria-label={title} aria-current={active === i ? 'location' : undefined}
-        onClick={event => {
-          if (!scroll.current || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-          event.preventDefault()
-          window.history.replaceState(null, '', '#' + id)
-          scroll.current.scrollTo(document.getElementById(id))
-        }}><i /></a>)}
-    </nav>
-    {chapters.map(([id, title, first, second, color], i) => {
-      const fluted = id === 'structure' || id === 'retrieval'
-      const Heading = i === 0 ? 'h1' : 'h2'
-      const Subheading = i === 0 ? 'h2' : 'h3'
-      return <section key={id} id={id} style={{ '--chapter-color': color, '--previous-color': chapters[Math.max(i - 1, 0)][4] }}>
-        {i > 0 && <div aria-hidden="true" className={styles.shutters} data-sideways={i % 3 === 2}>
-          {Array.from({ length: 5 }, (_, strip) => <i key={strip} data-shutter />)}
-        </div>}
-        {i === 0 && <div className={styles.heroMaterial} aria-hidden="true"><FlutedShader landing /></div>}
-        <header>
-          <Heading className={styles.title} data-title aria-label={title}>
-            {title.split(' ').map((word, index) => <span key={word} aria-hidden="true">
-              {index > 0 && ' '}<span className={styles.wordMask}><span data-word>{i % 2 === 0 ? word : Array.from(word, (letter, j) =>
-                <span key={j} data-letter>{letter}</span>
-              )}</span></span>
-            </span>)}
-          </Heading>
-          <div className={styles.subheads}>{[first, second].map(caption =>
-            <Subheading key={caption}><span data-caption>{caption}</span></Subheading>
-          )}</div>
+
+  return (
+    <main className={styles.page} id="overview">
+      <div ref={stageRef} className={styles.introStage}>
+        <header className={styles.heroPanel} data-shader-interaction>
+          <div className={styles.heroGlass} aria-hidden="true">
+            <FlutedShader landing />
+          </div>
+          <div className={styles.container}>
+            <h1>Apple design system</h1>
+          </div>
         </header>
-        {i > 0 && <figure data-fluted={fluted || undefined} role="img" aria-label={fluted ? 'Fluted glass with prismatic edges' : title + ' image placeholder'}><span>{fluted && <FlutedShader />}</span></figure>}
+
+        <section ref={statementRef} className={styles.statement} aria-labelledby="apple-statement">
+          <div className={styles.statementContent}>
+            <h2 id="apple-statement">A new way to think about design.</h2>
+            <div className={styles.statementDetails}>
+              <p>Apple’s Human Interface Guidelines explain how to design for its platforms. This project explores what happens when those guidelines become part of the design tool itself.</p>
+              <p>Designers can browse a component library, ask an AI guide about a design decision, and explore generated interface previews. The guidelines give them a way to check those suggestions and decide what to keep.</p>
+              <a href="#design-gallery">Try the design gallery <span aria-hidden="true">↘</span></a>
+            </div>
+          </div>
+          <div className={styles.statementArtwork} aria-hidden="true" />
+        </section>
+
+        <section ref={projectTypeRef} className={styles.projectType} aria-labelledby="apple-project-type">
+          <div className={styles.projectTypeContent}>
+            <h2 id="apple-project-type">Project type</h2>
+            <ul className={styles.projectTags}>
+              {projectTags.map(tag => <li key={tag}>{tag}</li>)}
+            </ul>
+          </div>
+          <div className={styles.projectPortrait} aria-hidden="true" />
+        </section>
+      </div>
+
+      <AppleSymbolPanel ref={symbolPanelRef} redrawRef={symbolRedrawRef} />
+
+      <div className={styles.container}>
+        <div className={styles.workHeading}>
+          <h2 id="apple-case-study">The case study</h2>
+          <nav className={styles.chapters} aria-label="Project chapters">
+            {chapters.map(({ id, title }) => (
+              <a key={id} href={'#' + id}>{title}<span aria-hidden="true">↘</span></a>
+            ))}
+          </nav>
+        </div>
+
+        <div className={styles.story} aria-labelledby="apple-case-study">
+          {chapters.map(({ id, title, topics, body, video, caption }) => (
+            <section className={styles.section} key={id} id={id} aria-labelledby={id + '-heading'}>
+              <h3 id={id + '-heading'}>{title}</h3>
+              <div className={styles.sectionBody}>
+                {preview[id] && <LaptopMockup {...preview[id]} video={video} caption={caption} />}
+                <ul className={styles.topics}>
+                  {topics.map(topic => <li key={topic} id={topicAnchors[topic]}>{topic}</li>)}
+                </ul>
+                {body?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
+              </div>
+            </section>
+          ))}
+        </div>
+
+      </div>
+
+      <AppleDesignGallery />
+
+      <section className={styles.projectEnd} aria-labelledby="apple-project-end">
+        <h2 id="apple-project-end">More selected work</h2>
+        <Link href="/#selected-projects">Explore projects <span aria-hidden="true">↗</span></Link>
       </section>
-    })}
-  </main>
+      <footer className={`${styles.container} ${styles.footer}`}>
+        <Link href="/#selected-projects">← All projects</Link>
+        <a href="#overview">Back to top ↑</a>
+      </footer>
+    </main>
+  )
 }
 
 export default function AppleProject() {
   const router = useRouter()
   const [unlocked, setUnlocked] = useState(null)
-  useEffect(() => { setUnlocked(localStorage.getItem('apple_project_unlocked') === 'rollno43') }, [])
-  return <>
-    <Head><title>Apple design system | Mukil Kumar</title></Head>
-    {unlocked && <Project />}
-    {unlocked === false && <ApplePasswordModal isOpen onClose={() => {
-      if (localStorage.getItem('apple_project_unlocked') === 'rollno43') setUnlocked(true)
-      else router.push('/')
-    }} />}
-  </>
+  useEffect(() => { setUnlocked(isUnlocked()) }, [])
+
+  return (
+    <>
+      <Head><title>Apple design system | Mukil Kumar</title></Head>
+      {unlocked ? <Project /> : <div className={styles.locked} aria-hidden="true" />}
+      {unlocked === false && <ApplePasswordModal isOpen onClose={() => {
+        if (isUnlocked()) setUnlocked(true)
+        else router.push('/')
+      }} />}
+    </>
+  )
 }
