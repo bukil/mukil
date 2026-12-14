@@ -7,6 +7,14 @@
 }
 
 @font-face {
+  font-family: 'PP Editorial New';
+  src: url('/fonts/PP-Editorial-New-UltralightItalic.otf') format('opentype');
+  font-weight: 200;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
   font-family: 'Neue Haas Grotesk Text';
   src: local('Neue Haas Grotesk Text Pro 55 Roman'), local('NHaasGroteskTXPro-55Rg');
   font-weight: 400;
@@ -68,8 +76,14 @@
 .heroPanel > .container {
   display: grid;
   align-items: center;
+  width: 100%;
   min-height: 100svh;
   padding-block: 5rem;
+  padding-inline: 20px;
+}
+
+@media (min-width: 48em) {
+  .heroPanel > .container { padding-inline: 24px; }
 }
 
 .heroPanel h1,
@@ -81,6 +95,7 @@
   max-width: 14ch;
   font-size: clamp(3rem, 11vw, 10rem);
   line-height: .95;
+  text-align: left;
 }
 
 .artwork {
@@ -239,19 +254,174 @@
   justify-items: start;
   gap: .85rem;
   width: min(100%, 33ch);
-  margin-block-start: clamp(1rem, 3svh, 2rem);
   margin-inline-start: auto;
+  margin-block-start: clamp(1rem, 3svh, 2rem);
   font-size: clamp(.875rem, 1.25vw, 1.2rem);
   line-height: 1.35;
 }
 
-.statementDetails a {
+@font-face {
+  font-family: 'Neue Haas Grotesk Display';
+  src: local('Neue Haas Grotesk Display Pro 55 Roman'), local('NHaasGroteskDSPro-55Rg');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Neue Haas Grotesk Display';
+  src: local('Neue Haas Grotesk Display Pro 75 Bold'), local('NHaasGroteskDSPro-75Bd');
+  font-weight: 700;
+  font-display: swap;
+}
+
+.brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(2rem, 5vw, 5rem);
+  padding-block: clamp(3rem, 8vw, 7rem);
+  font-family: 'Neue Haas Grotesk Display', 'Helvetica Neue', Arial, sans-serif;
+}
+
+.briefCopy {
+  display: grid;
+  gap: .85rem;
+  max-width: 68ch;
+}
+
+.briefScale {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.problemPanel {
+  min-height: 100svh;
+  background: #e3e7d9;
+  text-align: left;
+}
+
+.briefScaleEvidence {
+  display: grid;
+  width: min(100%, 70ch);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+@media (min-width: 781px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
+  .briefStage { isolation: isolate; }
+
+  .briefStage > .brief {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+  }
+
+  .briefStage > .problemPanel {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.page .brief h2,
+.currentFlow h2 {
+  margin-bottom: .55rem;
+  font-family: 'PP Editorial New', Georgia, serif;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 200;
+  letter-spacing: -.025em;
+  line-height: 1.05;
+}
+
+.briefCopy > p { line-height: 1.35; }
+
+.briefFact { margin-bottom: 3.5rem; }
+
+.briefLead {
+  font-family: 'PP Editorial New', Georgia, serif;
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 200;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.briefQuestion {
+  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-weight: 700;
+}
+
+.briefEvidence {
+  display: grid;
+  justify-items: start;
+  gap: .45rem;
+  padding-top: .9rem;
+  border-top: 1px solid var(--line);
+}
+
+.page .briefEvidence h3 {
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: normal;
+  text-transform: uppercase;
+}
+
+.briefStats {
+  display: grid;
+  gap: .5rem;
+}
+
+.briefStats > div {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: .9rem;
+}
+
+.briefStats dt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.briefStats dd { margin: 0; }
+.briefNote { font-size: .8rem; }
+
+.briefSource {
   display: inline-flex;
   align-items: center;
-  gap: .65rem;
-  min-height: 44px;
-  text-decoration: underline;
-  text-underline-offset: .25em;
+  gap: .22rem;
+  max-width: 100%;
+  padding: .08rem .35rem .08rem .12rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: .68rem;
+  line-height: 1.2;
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.briefSourceMark {
+  display: grid;
+  place-items: center;
+  width: .95rem;
+  height: .95rem;
+  border-radius: 50%;
+  background: #d6dfd6;
+  color: #32413b;
+}
+
+.briefSourceMark :is(svg, img) {
+  width: .65rem;
+  height: .65rem;
+  object-fit: contain;
+}
+
+.briefSource:hover { text-decoration: underline; }
+
+.briefQuestion { margin-top: .75rem; }
+
+.briefVisual {
+  display: block;
+  justify-self: end;
+  width: min(100%, 24rem);
+  height: auto;
 }
 
 .statementArtwork {
@@ -416,6 +586,8 @@
   }
 
   .statementArtwork { min-height: clamp(10rem, 42vw, 18rem); }
+  .brief { grid-template-columns: minmax(0, 1fr); }
+  .briefVisual { justify-self: start; }
   .projectType h2 { font-size: clamp(2.5rem, 8vw, 4rem); }
   .projectPortrait { min-height: clamp(10rem, 45vw, 17rem); }
 
@@ -483,6 +655,167 @@
 .introStage[data-pinned-intro] .statement { z-index: 1; }
 .introStage[data-pinned-intro] .projectType { z-index: 2; }
 
-.introStage[data-pinned-intro] .statement:has(:focus-visible) {
-  transform: none !important;
+.introStage[data-pinned-intro] :is(.statement, .projectType) {
+  background: transparent;
+}
+
+.introStage[data-pinned-intro] :is(.statementContent, .projectTypeContent) {
+  grid-area: 1 / 1 / 2 / -1;
+  display: grid;
+  align-self: stretch;
+}
+
+.introStage[data-pinned-intro] :is(.statementArtwork, .projectPortrait) {
+  grid-area: 1 / 2;
+  z-index: 1;
+}
+
+.introStage[data-pinned-intro] .statementContent {
+  align-content: center;
+  padding-inline-end: calc(30% + clamp(1.1rem, 6vw, 8rem));
+  background: #f2eee6;
+}
+
+.introStage[data-pinned-intro] .projectTypeContent {
+  align-content: end;
+  padding-inline-end: calc(50% + clamp(1rem, 5vw, 6rem));
+  background: var(--project-plum);
+}
+
+.currentFlow {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  color: #fff6e8;
+  --workflow-background: linear-gradient(155deg, #426458, #20342e 55%, #94512d);
+  background: var(--workflow-background);
+}
+
+.flowBackdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flowBase,
+.flowBackdrop > canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.flowBase {
+  z-index: -1;
+  background: var(--workflow-background);
+}
+
+.flowBackdrop > .flowSample {
+  width: 100%;
+  height: 100%;
+}
+
+.flowSample { opacity: 0; }
+
+.flowLens {
+  position: absolute;
+  isolation: isolate;
+}
+
+.currentFlow > .container {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  padding-block: clamp(3rem, 8vw, 7rem);
+}
+
+.flowBubble { text-transform: uppercase; }
+
+.currentFlow h2 { color: #ffcb79; }
+
+.flowSteps,
+.flowActions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flowSteps {
+  --flow-column-gap: clamp(1.15rem, 2vw, 1.75rem);
+  --flow-bubble-height: 4.5rem;
+  display: grid;
+  gap: var(--flow-column-gap);
+}
+
+.flowStage {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.flowBubble {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  height: var(--flow-bubble-height);
+  border-radius: 999px;
+  background: #ffffff40;
+}
+
+.flowBubble span {
+  font-size: .67rem;
+  letter-spacing: .09em;
+}
+
+.flowBubble h3 {
+  font-size: clamp(1.1rem, 1.7vw, 1.55rem);
+  line-height: 1.05;
+}
+
+.currentFlow[data-workflow-glass] .flowBubble { background: none; }
+
+.flowActions {
+  display: grid;
+  gap: .65rem;
+  font-size: .875rem;
+  line-height: 1.35;
+}
+
+.flowActions li {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: .4rem;
+  align-items: baseline;
+}
+
+.flowActions span {
+  color: #ffe0b2;
+  font: 500 .75rem / 1 ui-monospace, monospace;
+}
+
+.flowStage:not(:last-child)::after {
+  content: '↓' / '';
+  justify-self: center;
+  color: #ffcb79;
+}
+
+@media (width >= 1060px) {
+  .flowSteps { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+  .flowStage:not(:last-child)::after {
+    content: '→' / '';
+    position: absolute;
+    top: calc(var(--flow-bubble-height) / 2);
+    left: 100%;
+    width: var(--flow-column-gap);
+    text-align: center;
+    transform: translateY(-50%);
+  }
+}
+
+@media (width < 1060px) {
+  .flowSteps { width: min(100%, 22rem); }
+  .flowBubble { width: min(100%, 13rem); }
+  .flowStage:not(:last-child)::after { justify-self: start; margin-inline-start: 6rem; }
 }

@@ -57,9 +57,17 @@ const guidelinePreset = withLandingPalette({
   }
 })
 
-export default function FlutedShader({ landing = false, symbols = false, wireframe = false, redrawRef }) {
-  const preset = symbols ? (wireframe ? guidelinePreset : symbolsPreset) : landing ? landingPreset : panelPreset
-  return <ShaderCanvas preset={preset} interactive={landing || symbols} symbols={symbols} redrawRef={redrawRef} />
+const workflowPreset = withLandingPalette({
+  swirl: { colorA: '#243e36', colorB: '#172923' },
+  flow: {
+    baseColor: '#20342e', downColor: '#94512d', leftColor: '#426458',
+    rightColor: '#75492d', upColor: '#385449'
+  }
+})
+
+export default function FlutedShader({ landing = false, symbols = false, wireframe = false, workflow = false, redrawRef }) {
+  const preset = workflow ? workflowPreset : symbols ? (wireframe ? guidelinePreset : symbolsPreset) : landing ? landingPreset : panelPreset
+  return <ShaderCanvas preset={preset} interactive={landing || symbols || workflow} symbols={symbols && !workflow} redrawRef={redrawRef} />
 }
 
 export function ShaderCanvas({ preset, interactive = false, symbols = false, redrawRef }) {
@@ -113,9 +121,9 @@ export function ShaderCanvas({ preset, interactive = false, symbols = false, red
         else {
           syncPlayback()
           if (target && !shader.getFailureReason()) {
-            if (effect && redrawRef) {
+            if (effect) {
               glass = effect.trackSymbolGlass(target, shader)
-              redrawRef.current = glass.requestDraw
+              if (redrawRef) redrawRef.current = glass.requestDraw
             }
             if (interactive) {
               removeMouseListener = bindPointerAberration(target, motion, strength => {
