@@ -100,6 +100,39 @@ function LaptopMockup({ screen, alt, video, caption }) {
   )
 }
 
+function GuardrailVideo() {
+  const ref = useRef(null)
+  const [nearViewport, setNearViewport] = useState(false)
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setNearViewport(true)
+        observer.disconnect()
+      }
+    }, { rootMargin: '600px 0px' })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [])
+
+  return (
+    <video
+      ref={ref}
+      className={styles.guardrailVideo}
+      src={nearViewport ? '/videos/apple-project/guardrail-loop.mp4' : undefined}
+      poster={nearViewport ? '/images/apple-project/guardrail-loop-poster.webp' : undefined}
+      aria-label="Guardrail design system demonstration"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="none"
+      width={1440}
+      height={810}
+    />
+  )
+}
+
 function Project() {
   const stageRef = useRef(null)
   const statementRef = useRef(null)
@@ -203,7 +236,10 @@ function Project() {
             </ul>
           </div>
           <div className={styles.projectPortrait}>
-            <img src="/images/apple-project/mukil-portrait.webp" alt="Portrait of Mukil Kumar" width={1440} height={1385} decoding="async" />
+            <picture>
+              <source type="image/jxl" srcSet="/images/apple-project/mukil-portrait.jxl" />
+              <img src="/images/apple-project/mukil-portrait.webp" alt="Portrait of Mukil Kumar" width={1440} height={1385} decoding="async" />
+            </picture>
             <span className={styles.portraitRole}>DESIGN AND DEVELOPMENT</span>
           </div>
         </section>
@@ -211,6 +247,7 @@ function Project() {
 
       <AppleSymbolPanel ref={guidelinePanelRef} redrawRef={guidelineRedrawRef} wireframe />
       <AppleSymbolPanel ref={symbolPanelRef} redrawRef={symbolRedrawRef} />
+      <GuardrailVideo />
 
       <div className={styles.container}>
         <div className={styles.workHeading}>

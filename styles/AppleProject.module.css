@@ -329,6 +329,14 @@
   text-align: center;
 }
 
+.guardrailVideo {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #f7f6f2;
+}
+
 .workHeading { padding-top: clamp(2rem, 6vw, 5rem); }
 .workHeading h2 {
   font-size: clamp(3rem, 8vw, 7rem);
