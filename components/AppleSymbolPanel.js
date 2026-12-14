@@ -14,6 +14,13 @@ const symbols = [
   FiSun, FiMoon, FiWifi, FiSend,
   FiEye, FiHeart, FiPaperclip, FiSettings
 ]
+const reelSteps = [0, 5, 11, 7, 0]
+const guidelineFiles = [
+  'spacing.md', 'color-theory.md', 'typography.md', 'layout.md',
+  'hierarchy.md', 'contrast.md', 'accessibility.md', 'touch-targets.md',
+  'safe-areas.md', 'alignment.md', 'components.md', 'states.md',
+  'navigation.md', 'motion.md', 'feedback.md', 'adaptivity.md'
+]
 const promptText = 'Let’s design a chatting app'
 const placements = {
   conversation: 1,
@@ -26,12 +33,24 @@ const placements = {
 }
 const coordinate = cell => rows[Math.floor(cell / columns.length)] + columns[cell % columns.length]
 
+function SymbolReel({ cell, phone = false }) {
+  return (
+    <span className={styles.reelWindow} data-phone-glyph={phone ? '' : undefined}>
+      <span className={styles.reel} data-symbol-reel>
+        {reelSteps.map((offset, index) => {
+          const Symbol = symbols[(cell + offset) % symbols.length]
+          return <span key={index}><Symbol focusable="false" /></span>
+        })}
+      </span>
+    </span>
+  )
+}
+
 function Placement({ part }) {
-  const Symbol = symbols[placements[part]]
   return (
     <span className={styles.phoneSlot} data-phone-slot={part}>
       <span className={styles.phonePlaceholder} data-phone-placeholder>?</span>
-      <Symbol data-phone-glyph focusable="false" />
+      <SymbolReel cell={placements[part]} phone />
     </span>
   )
 }
@@ -64,6 +83,31 @@ function ChatPreview() {
   )
 }
 
+function WireframePreview() {
+  return (
+    <div className={styles.device} data-symbol-device aria-hidden="true">
+      <div className={`${styles.phone} ${styles.wireframePhone}`}>
+        <div className={styles.wireframeInset} data-layout-part>Top inset</div>
+        <div className={styles.wireframeHeader} data-layout-part>
+          <span className={styles.wireframePlaceholder} />
+          <span className={styles.wireframeText} />
+          <span className={styles.wireframePlaceholder} />
+        </div>
+        <div className={styles.wireframeBody}>
+          <span className={styles.wireframeBubble} data-layout-part />
+          <span className={styles.wireframeBubble} data-layout-part />
+        </div>
+        <div className={styles.wireframeComposer} data-layout-part>
+          <span className={styles.wireframePlaceholder} />
+          <span className={styles.wireframeText} />
+          <span className={styles.wireframePlaceholder} />
+        </div>
+        <div className={styles.wireframeInset} data-layout-part>Bottom inset</div>
+      </div>
+    </div>
+  )
+}
+
 function ScanLine({ horizontal }) {
   const line = horizontal ? { 'data-row-line': '' } : { 'data-column-line': '' }
   return (
@@ -73,11 +117,12 @@ function ScanLine({ horizontal }) {
   )
 }
 
-export default function AppleSymbolPanel({ ref, redrawRef }) {
+export default function AppleSymbolPanel({ ref, redrawRef, wireframe = false }) {
   return (
-    <section ref={ref} className={styles.panel} aria-label="Assembling a chat interface from design symbols">
+    <section ref={ref} className={styles.panel} data-guideline-panel={wireframe ? '' : undefined}
+      aria-label={wireframe ? 'Design guidelines shaping a chat wireframe' : 'Assembling a chat interface from design symbols'}>
       <div className={styles.backdrop} aria-hidden="true">
-        <FlutedShader symbols redrawRef={redrawRef} />
+        <FlutedShader symbols wireframe={wireframe} redrawRef={redrawRef} />
       </div>
       <svg className={styles.connections} aria-hidden="true" focusable="false">
         {rows.map(row => <path key={row} pathLength="1" data-prompt-wire />)}
@@ -87,36 +132,35 @@ export default function AppleSymbolPanel({ ref, redrawRef }) {
           {rows.map(label => (
             <div key={label}>
               <ScanLine horizontal />
-              <span className={styles.rowLabel} data-row-label>{label}</span>
+              {!wireframe && <span className={styles.rowLabel} data-row-label>{label}</span>}
             </div>
           ))}
         </div>
-        <div className={styles.columnScans}>
+        {!wireframe && <div className={styles.columnScans}>
           {columns.map(label => (
             <div key={label}>
               <ScanLine />
               <span className={styles.columnLabel} data-column-label>{label}</span>
             </div>
           ))}
-        </div>
+        </div>}
         <div className={styles.grid} data-symbol-grid>
-          {symbols.map((Symbol, index) => (
+          {wireframe ? guidelineFiles.map(file => (
+            <div className={styles.guidelineTile} key={file}><span>{file}</span></div>
+          )) : symbols.map((_, index) => (
             <div className={styles.lens} key={coordinate(index)}>
-              <Symbol focusable="false" />
+              <SymbolReel cell={index} />
             </div>
           ))}
         </div>
       </div>
 
-      <div className={styles.promptStack}>
-        <div className={styles.prompt} data-symbol-prompt>
-          <span className={styles.visuallyHidden}>{promptText}</span>
-          <span data-symbol-typing aria-hidden="true">{promptText}</span>
-        </div>
-        <div className={`${styles.prompt} ${styles.guidelines}`} data-symbol-guidelines>Guidelines</div>
+      <div className={styles.prompt} data-symbol-prompt>
+        <span className={styles.visuallyHidden}>{promptText}</span>
+        <span data-symbol-typing aria-hidden="true">{promptText}</span>
       </div>
 
-      <ChatPreview />
+      {wireframe ? <WireframePreview /> : <ChatPreview />}
     </section>
   )
 }
@@ -156,7 +200,7 @@ function addScans(timeline, lines, labels, icons, horizontal) {
     timeline.set(line, { visibility: 'visible' }, pass)
       .fromTo(line, { [dimension]: '0%', opacity: 1 }, { [dimension]: '100%', duration }, pass)
       .to(line, { opacity: 0.35, duration: 0.24 }, pass + duration)
-      .to(labels[index], { opacity: 1, duration: 0.2 }, pass + duration)
+    if (labels[index]) timeline.to(labels[index], { opacity: 1, duration: 0.2 }, pass + duration)
 
     for (let step = 0; step < columns.length; step++) {
       const icon = scanCell(icons, index, step, horizontal)
@@ -203,8 +247,21 @@ function connectRowsToPrompt(panel, matrix, prompt, rowLines, wires) {
 
 export function animateVerticalSymbolWires(panel, requestGlassDraw) {
   const matrix = panel.querySelector('[data-symbol-matrix]')
+  if (panel.hasAttribute('data-guideline-panel')) {
+    const lines = matrix.querySelectorAll('[data-row-line]')
+    const icons = Array.from(matrix.querySelector('[data-symbol-grid]').children)
+    const measure = () => placeScanSegments(lines, icons, true)
+    const observer = new ResizeObserver(measure)
+    observer.observe(matrix)
+    measure()
+    const timeline = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: matrix, start: 'top 90%', end: 'bottom 50%', scrub: true }
+    })
+    addScans(timeline, lines, [], icons, true)
+    return () => observer.disconnect()
+  }
   const prompt = panel.querySelector('[data-symbol-prompt]')
-  const guidelines = panel.querySelector('[data-symbol-guidelines]')
   const labels = panel.querySelectorAll('[data-column-label]')
   const wires = panel.querySelectorAll('[data-prompt-wire]')
 
@@ -238,7 +295,6 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
     timeline.set(wire, { visibility: 'visible' }, start)
       .to(wire, { attr: { 'stroke-dashoffset': 0 }, duration: 0.7, ease: 'sine.inOut' }, start)
   })
-  timeline.fromTo(guidelines, { opacity: 0 }, { opacity: 1, duration: 0.25 })
 
   return () => {
     observer.disconnect()
@@ -250,7 +306,6 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   const matrix = panel.querySelector('[data-symbol-matrix]')
   const icons = Array.from(panel.querySelector('[data-symbol-grid]').children)
   const prompt = panel.querySelector('[data-symbol-prompt]')
-  const guidelines = panel.querySelector('[data-symbol-guidelines]')
   const typing = panel.querySelector('[data-symbol-typing]')
   const device = panel.querySelector('[data-symbol-device]')
   const readout = panel.querySelector('[data-symbol-coordinate]')
@@ -259,7 +314,8 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   const rowLabels = panel.querySelectorAll('[data-row-label]')
   const columnLabels = panel.querySelectorAll('[data-column-label]')
   const wires = panel.querySelectorAll('[data-prompt-wire]')
-  const slots = Object.entries(placements).map(([part, cell]) => {
+  const layoutParts = device.querySelectorAll('[data-layout-part]')
+  const slots = layoutParts.length ? [] : Object.entries(placements).map(([part, cell]) => {
     const element = device.querySelector(`[data-phone-slot="${part}"]`)
     return {
       element,
@@ -273,9 +329,12 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   const rollFrames = 22
 
   panel.dataset.symbolMotion = ''
-  gsap.set([prompt, guidelines, device, ...rowLines, ...columnLines, ...rowLabels, ...columnLabels], { opacity: 0 })
-  gsap.set(slots.map(slot => slot.glyph), { opacity: 0 })
-  gsap.set(slots.map(slot => slot.placeholder), { opacity: 1 })
+  gsap.set([prompt, device, ...rowLines, ...columnLines, ...rowLabels, ...columnLabels], { opacity: 0 })
+  if (slots.length) {
+    gsap.set(slots.map(slot => slot.glyph), { opacity: 0 })
+    gsap.set(slots.map(slot => slot.placeholder), { opacity: 1 })
+  }
+  if (layoutParts.length) gsap.set(layoutParts, { opacity: 0 })
   gsap.set(wires, { visibility: 'hidden', attr: { 'stroke-dashoffset': 1 } })
 
   const positionLines = () => {
@@ -303,7 +362,7 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
       }
       if (placeholder.textContent !== value) placeholder.textContent = value
     })
-    if (readout.textContent !== code) readout.textContent = code
+    if (readout && readout.textContent !== code) readout.textContent = code
     requestGlassDraw()
   }
 
@@ -326,14 +385,15 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
     }, '+=0.16')
     .to(prompt, { opacity: 1, duration: 0.32, ease: 'power2.out' }, '+=0.15')
     .to(typingProgress, { length: promptText.length, duration: 1.05, snap: { length: 1 } }, '-=0.06')
-    .to(guidelines, { opacity: 1, duration: 0.25 }, '+=0.14')
 
   addScans(timeline, rowLines, rowLabels, icons, true)
   addScans(timeline, columnLines, columnLabels, icons, false)
   timeline.to(device, { opacity: 1, duration: 0.46, ease: 'power2.out' }, '+=0.18')
-    .fromTo(slots.map(slot => slot.element), { y: 6, scale: 0.85, opacity: 0 }, {
+  if (slots.length) {
+    timeline.fromTo(slots.map(slot => slot.element), { y: 6, scale: 0.85, opacity: 0 }, {
       y: 0, scale: 1, opacity: 1, duration: 0.32, ease: 'power2.out', stagger: 0.065
     }, '-=0.1')
+  }
 
   const connectStart = timeline.duration() + 0.2
   timeline.to(rowLines, { opacity: 1, duration: 0.3 }, connectStart)
@@ -342,6 +402,21 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
     timeline.set(wire, { visibility: 'visible' }, start)
       .to(wire, { attr: { 'stroke-dashoffset': 0 }, duration: 0.9, ease: 'sine.inOut' }, start)
   })
+
+  if (layoutParts.length) {
+    timeline.fromTo(layoutParts, { y: 12, scaleY: 0.75 }, {
+      y: 0, scaleY: 1, opacity: 1, duration: 0.55, stagger: 0.31, ease: 'power2.out'
+    }, '+=0.18')
+  }
+
+  if (slots.length) {
+    timeline.to(matrix.querySelectorAll('[data-symbol-reel]'), {
+      yPercent: -100 * (reelSteps.length - 1),
+      duration: 1.15,
+      stagger: 0.025,
+      ease: 'power3.out'
+    }, '+=0.12')
+  }
 
   const rollStart = timeline.duration() + 0.2
   slots.forEach(({ cell, placeholder, glyph, progress }, index) => {
@@ -353,6 +428,11 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
       }, start + duration)
       .to(placeholder, { opacity: 0, duration: 0.2 }, start + duration + 0.36)
       .to(glyph, { opacity: 1, duration: 0.25 }, '<')
+      .to(glyph.firstElementChild, {
+        yPercent: -100 * (reelSteps.length - 1),
+        duration: 0.82,
+        ease: 'power3.out'
+      }, '<')
   })
 
   timeline.to({ progress: 0 }, { progress: 1, duration: 0.75 })
@@ -364,7 +444,7 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
       lineObserver.disconnect()
       delete panel.dataset.symbolMotion
       typing.textContent = promptText
-      readout.textContent = coordinate(placements.send)
+      if (readout) readout.textContent = coordinate(placements.send)
       slots.forEach(({ placeholder }) => { placeholder.textContent = '?' })
       requestGlassDraw()
     }

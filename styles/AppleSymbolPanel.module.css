@@ -1,4 +1,5 @@
 .panel {
+  --scan-ink: #151515;
   --symbol-gutter: clamp(1.5rem, 5.4vw, 5rem);
   --matrix-center: 50%;
   --symbol-gap: clamp(.3rem, 1.3vw, 1rem);
@@ -15,6 +16,12 @@
   overflow: clip;
   color: #30354a;
   background: linear-gradient(110deg, #195cdb, #d9e8fa 21%, #f6f4ea 54%, #d3efe3 78%, #0d986e);
+}
+
+.panel[data-guideline-panel] {
+  --scan-ink: #3c3650;
+  color: #29253c;
+  background: linear-gradient(110deg, #8caef4, #d9cff5 28%, #fff3eb 55%, #ffc692);
 }
 
 .panel[data-symbol-motion] {
@@ -35,6 +42,10 @@
   background: linear-gradient(100deg, #f5f4ea55, #f5f4eab0 23%, #f5f4ea70 55%, transparent 88%);
 }
 
+.panel[data-guideline-panel] .backdrop::after {
+  background: linear-gradient(100deg, #f2effb38, #fff5ee40 55%, transparent 88%);
+}
+
 .connections {
   display: none;
   position: absolute;
@@ -49,7 +60,7 @@
 .connections path {
   visibility: hidden;
   fill: none;
-  stroke: #151515;
+  stroke: var(--scan-ink);
   stroke-width: var(--scan-stroke);
   stroke-dasharray: 1 2;
   stroke-linecap: round;
@@ -80,6 +91,7 @@
 }
 
 .panel[data-refractive-glass] .lens,
+.panel[data-refractive-glass] .guidelineTile,
 .panel[data-refractive-glass] .prompt {
   background: none;
   border-color: transparent;
@@ -90,6 +102,27 @@
   height: auto;
   stroke-width: 1.55;
 }
+
+.reelWindow {
+  position: relative;
+  display: block;
+  width: 44%;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+
+.reel {
+  position: absolute;
+  inset: 0;
+}
+
+.reel > span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}
+
+.reel svg { width: 82%; }
 
 .rowScans,
 .columnScans {
@@ -128,7 +161,7 @@
   top: 0;
   left: 0;
   border-radius: 999px;
-  background: #151515;
+  background: var(--scan-ink);
 }
 
 .rowLine > span { height: 100%; }
@@ -155,20 +188,13 @@
 }
 
 .rowLabel {
-  inset: 50% auto auto calc(100% + var(--scan-gutter) * .55);
-  translate: 0 calc(-100% - 3px);
+  inset: 50% auto auto 100%;
+  translate: -50% calc(-100% - .55rem);
 }
 
 .columnLabel {
   inset: calc(100% + var(--scan-gutter) * .55) auto auto 50%;
   translate: -50% 0;
-}
-
-.promptStack {
-  position: relative;
-  display: grid;
-  gap: .75rem;
-  min-width: 0;
 }
 
 .prompt {
@@ -186,20 +212,14 @@
   line-height: 1.12;
 }
 
-.guidelines {
-  justify-self: center;
-  min-height: 2.75rem;
-  padding-inline: 1.25rem;
-}
-
-.panel[data-symbol-motion] .promptStack,
+.panel[data-symbol-motion] .prompt,
 .panel[data-symbol-motion] .device {
   position: absolute;
   top: var(--matrix-center);
   translate: 0 -50%;
 }
 
-.panel[data-symbol-motion] .promptStack { inset-inline: 50% 28%; }
+.panel[data-symbol-motion] .prompt { inset-inline: 50% 28%; }
 
 .device {
   position: relative;
@@ -289,6 +309,7 @@
 }
 
 .phoneSlot > * { grid-area: 1 / 1; }
+.phoneSlot .reelWindow { width: 100%; }
 
 .phonePlaceholder {
   opacity: 0;
@@ -356,6 +377,76 @@
   }
 
   .matrix { width: min(100% - 2 * var(--scan-gutter), 23rem); }
-  .promptStack { width: min(100%, 23rem); }
+  .prompt { width: min(100%, 23rem); }
   .device { width: min(100%, 15.25rem); }
 }
+
+.guidelineTile {
+  display: grid;
+  place-items: center;
+  block-size: clamp(2.25rem, 4.6vw, 4rem);
+  padding: .25rem .4rem;
+  border: 1px solid #ffffffb3;
+  border-radius: 999px;
+  background: #fff3;
+  font: 200 clamp(.6rem, 1.25vw, 1.15rem) / 1.1 'PP Editorial New', Georgia, serif;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.wireframePhone {
+  grid-template-rows: auto auto 1fr auto auto;
+  padding: 5cqw;
+  gap: 3cqw;
+  background: #f5f7f2d9;
+}
+
+.wireframeInset {
+  padding: 3cqw 0;
+  border-block: .5px dashed #75857a;
+  color: #435747;
+  text-align: center;
+  font: 500 4.5cqw / 1.15 ui-monospace, monospace;
+}
+
+.wireframeHeader,
+.wireframeComposer {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  padding: 5cqw;
+  border: .5px solid #75857a;
+  border-radius: 3cqw;
+}
+
+.wireframePlaceholder {
+  flex: 0 0 11cqw;
+  aspect-ratio: 1;
+  border: .5px solid #75857a;
+  background:
+    linear-gradient(to top right, transparent 48%, #75857a 49% 51%, transparent 52%),
+    linear-gradient(to bottom right, transparent 48%, #75857a 49% 51%, transparent 52%);
+}
+
+.wireframeText {
+  flex: 1;
+  height: 5cqw;
+  background: #bccbc0;
+}
+
+.wireframeBody {
+  display: grid;
+  align-content: end;
+  gap: 5cqw;
+  padding: 5cqw 0;
+}
+
+.wireframeBubble {
+  width: 69%;
+  height: 14cqw;
+  border: .5px solid #75857a;
+  border-radius: 5cqw;
+  background: #e3ebe3;
+}
+
+.wireframeBubble:last-child { justify-self: end; }

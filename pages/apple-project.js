@@ -104,6 +104,8 @@ function Project() {
   const stageRef = useRef(null)
   const statementRef = useRef(null)
   const projectTypeRef = useRef(null)
+  const guidelinePanelRef = useRef(null)
+  const guidelineRedrawRef = useRef(null)
   const symbolPanelRef = useRef(null)
   const symbolRedrawRef = useRef(null)
 
@@ -117,8 +119,13 @@ function Project() {
       shortTouch: '(max-height: 499px) and (hover: none)'
     }, ({ conditions }) => {
       if (!conditions.motion) return
+      const panels = [
+        [guidelinePanelRef.current, guidelineRedrawRef, '+=710%'],
+        [symbolPanelRef.current, symbolRedrawRef, '+=900%']
+      ]
       if (!conditions.desktop || conditions.shortTouch) {
-        return animateVerticalSymbolWires(symbolPanelRef.current, () => symbolRedrawRef.current?.())
+        const cleanups = panels.map(([panel, redraw]) => animateVerticalSymbolWires(panel, () => redraw.current?.()))
+        return () => cleanups.forEach(cleanup => cleanup())
       }
 
       stage.dataset.pinnedIntro = ''
@@ -139,21 +146,23 @@ function Project() {
         .to(projectType, { xPercent: 0, duration: 0.77 }, 1.03)
         .to(projectType, { xPercent: 0, duration: 0.2 })
 
-      const symbolPanel = symbolPanelRef.current
-      const symbols = animateAppleSymbols(symbolPanel, () => symbolRedrawRef.current?.())
-      ScrollTrigger.create({
-        trigger: symbolPanel,
-        animation: symbols.timeline,
-        start: 'top top',
-        end: '+=900%',
-        pin: true,
-        scrub: true,
-        invalidateOnRefresh: true
+      const scenes = panels.map(([panel, redraw, end]) => {
+        const scene = animateAppleSymbols(panel, () => redraw.current?.())
+        ScrollTrigger.create({
+          trigger: panel,
+          animation: scene.timeline,
+          start: 'top top',
+          end,
+          pin: true,
+          scrub: true,
+          invalidateOnRefresh: true
+        })
+        return scene
       })
 
       return () => {
         delete stage.dataset.pinnedIntro
-        symbols.cleanup()
+        scenes.forEach(scene => scene.cleanup())
       }
     })
 
@@ -193,10 +202,14 @@ function Project() {
               {projectTags.map(tag => <li key={tag}>{tag}</li>)}
             </ul>
           </div>
-          <div className={styles.projectPortrait} aria-hidden="true" />
+          <div className={styles.projectPortrait}>
+            <img src="/images/apple-project/mukil-portrait.webp" alt="Portrait of Mukil Kumar" width={1440} height={1385} decoding="async" />
+            <span className={styles.portraitRole}>DESIGN AND DEVELOPMENT</span>
+          </div>
         </section>
       </div>
 
+      <AppleSymbolPanel ref={guidelinePanelRef} redrawRef={guidelineRedrawRef} wireframe />
       <AppleSymbolPanel ref={symbolPanelRef} redrawRef={symbolRedrawRef} />
 
       <div className={styles.container}>

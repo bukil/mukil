@@ -39,15 +39,26 @@ const symbolsPalette = {
   }
 }
 
-const symbolsPreset = {
-  components: landingPreset.components.map(component => ({
-    ...component,
-    props: { ...component.props, ...symbolsPalette[component.id] }
-  }))
+function withLandingPalette(palette) {
+  return {
+    components: landingPreset.components.map(component => ({
+      ...component,
+      props: { ...component.props, ...palette[component.id] }
+    }))
+  }
 }
 
-export default function FlutedShader({ landing = false, symbols = false, redrawRef }) {
-  const preset = symbols ? symbolsPreset : landing ? landingPreset : panelPreset
+const symbolsPreset = withLandingPalette(symbolsPalette)
+const guidelinePreset = withLandingPalette({
+  swirl: { colorA: '#fff9f0', colorB: '#e9ecff' },
+  flow: {
+    baseColor: '#fff5ee', downColor: '#f4a28d', leftColor: '#7fa9f5',
+    rightColor: '#ffc692', upColor: '#b6a4e9'
+  }
+})
+
+export default function FlutedShader({ landing = false, symbols = false, wireframe = false, redrawRef }) {
+  const preset = symbols ? (wireframe ? guidelinePreset : symbolsPreset) : landing ? landingPreset : panelPreset
   return <ShaderCanvas preset={preset} interactive={landing || symbols} symbols={symbols} redrawRef={redrawRef} />
 }
 
