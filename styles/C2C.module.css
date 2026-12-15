@@ -40,7 +40,7 @@
   --mint: #bce6cc;
   background: var(--paper);
   color: var(--ink);
-  font-family: 'C2C Vietnam', Helvetica, Arial, sans-serif;
+  font-family: var(--portfolio-body-font);
   font-size: 16px;
   line-height: 1.6;
 }

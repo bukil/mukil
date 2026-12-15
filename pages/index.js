@@ -263,7 +263,6 @@ const Home = () => {
               <Text
                 fontSize="sm"
                 fontWeight="300"
-                fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                 color={textColor}
                 mb={8}
               >
@@ -277,7 +276,6 @@ const Home = () => {
               <Text
                 fontSize="sm"
                 fontWeight="300"
-                fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                 color={textColor}
                 mb={8}
               >
@@ -290,7 +288,6 @@ const Home = () => {
               <Text
                 fontSize="sm"
                 fontWeight="300"
-                fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                 color={textColor}
                 mb={8}
               >
@@ -311,7 +308,6 @@ const Home = () => {
                       px={8}
                       py={6}
                       fontSize="14px"
-                      fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                       fontWeight="500"
                       letterSpacing="0.08em"
                       textTransform="uppercase"
@@ -342,7 +338,6 @@ const Home = () => {
                       <Text
                         fontSize="md"
                         fontWeight="300"
-                        fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                         color={isHovered ? '#89EF8C' : textColor}
                         cursor="pointer"
                         onMouseEnter={() => setHoveredSkill(skill)}
@@ -372,7 +367,6 @@ const Home = () => {
                         <Text
                           fontSize="md"
                           fontWeight="300"
-                          fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                           color={textColor}
                           opacity={0.4}
                           style={{ transition: 'color 0.3s ease-out' }}
@@ -400,7 +394,6 @@ const Home = () => {
                       <Text
                         fontSize="md"
                         fontWeight="300"
-                        fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                         color={isHovered ? '#3182ce' : textColor}
                         cursor="pointer"
                         onMouseEnter={() => setHoveredSkill(skill.name)}
@@ -430,7 +423,6 @@ const Home = () => {
                         <Text
                           fontSize="md"
                           fontWeight="300"
-                          fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                           color={textColor}
                           opacity={0.4}
                           style={{ transition: 'color 0.3s ease-out' }}
@@ -457,7 +449,6 @@ const Home = () => {
                       <Text
                         fontSize="md"
                         fontWeight="300"
-                        fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                         color={isHovered ? '#3182ce' : textColor}
                         cursor="pointer"
                         onMouseEnter={() => setHoveredSkill(skill.name)}
@@ -487,7 +478,6 @@ const Home = () => {
                         <Text
                           fontSize="md"
                           fontWeight="300"
-                          fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                           color={textColor}
                           opacity={0.4}
                           style={{ transition: 'color 0.3s ease-out' }}
@@ -515,7 +505,6 @@ const Home = () => {
                       px={8}
                       py={6}
                       fontSize="14px"
-                      fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                       fontWeight="500"
                       letterSpacing="0.08em"
                       textTransform="uppercase"

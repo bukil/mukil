@@ -18,7 +18,7 @@ export default function DataVizRedirect() {
 
 	return (
 		<Box minH="60vh" display="flex" alignItems="center" justifyContent="center" flexDir="column" color="#fff" textAlign="center" p={8}>
-			<Text fontSize="xl" mb={2}>Redirecting to the Data Visualisation project…</Text>
+			<Text fontSize="18px" mb={2}>Redirecting to the Data Visualisation project…</Text>
 			<Link href={EXTERNAL_URL} isExternal color="#89EF8C" textDecoration="underline">
 				Click here if you are not redirected
 			</Link>

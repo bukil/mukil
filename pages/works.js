@@ -117,7 +117,6 @@ const ProjectPanel = ({
         >
           <Text
             fontSize={{ base: '9.5px', md: '10.5px' }}
-            fontFamily="'GT Walsheim', 'GT Walsheim Pro', -apple-system, BlinkMacSystemFont, sans-serif"
             fontWeight="700"
             letterSpacing="0.02em"
             color="#2f2f2f97"
@@ -531,7 +530,6 @@ const Works = () => {
                         px={{ base: 2.5, sm: 4, md: 8 }}
                         py={{ base: 3, md: 6 }}
                         fontSize={{ base: '10px', sm: '12px', md: '14px' }}
-                        fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                         fontWeight="500"
                         letterSpacing={{ base: '0.03em', sm: '0.05em', md: '0.08em' }}
                         textTransform="uppercase"
@@ -558,7 +556,6 @@ const Works = () => {
                         px={{ base: 3, sm: 4, md: 8 }}
                         py={{ base: 3, md: 6 }}
                         fontSize={{ base: '10px', sm: '12px', md: '14px' }}
-                        fontFamily="'Segoe UI', 'Segoe Sans', system-ui, sans-serif"
                         fontWeight="500"
                         letterSpacing={{ base: '0.03em', sm: '0.05em', md: '0.08em' }}
                         textTransform="uppercase"

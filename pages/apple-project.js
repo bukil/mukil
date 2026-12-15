@@ -1,14 +1,15 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
-import { SiAcm, SiAmazon, SiFigma } from 'react-icons/si'
+import { SiAcm, SiAmazon, SiAmazonaws, SiApple, SiAtlassian, SiFigma, SiIbm, SiMicrosoft } from 'react-icons/si'
 import { useRouter } from 'next/router'
 import AppleDesignGallery from '../components/AppleDesignGallery'
 import AppleSymbolPanel, { animateAppleSymbols, animateVerticalSymbolWires } from '../components/AppleSymbolPanel'
 import FlutedShader from '../components/FlutedShader'
+import { appleCatalog, atlassianCatalog, carbonCatalog, cloudscapeCatalog, fluentCatalog } from '../lib/apple-audit-catalogs'
 import { appleScreens } from '../lib/apple-project-media.mjs'
 import styles from '../styles/AppleProject.module.css'
 
@@ -187,7 +188,10 @@ function CurrentWorkflow() {
         {currentFlow.map(([stage]) => <div className={styles.flowLens} data-workflow-lens key={stage} />)}
       </div>
       <div className={styles.container}>
-        <h2 id="apple-current-flow">Current workflow</h2>
+        <header>
+          <h2 id="apple-current-flow">Current workflow</h2>
+          <p>Task analysis of selecting, applying, and checking a design system component.</p>
+        </header>
         <ol className={styles.flowSteps}>
           {currentFlow.map(([stage, actions], index) => {
             const stageNumber = String(index + 1).padStart(2, '0')
@@ -223,6 +227,229 @@ const currentFlow = [
   ['Adapt', ['Configure component properties', 'Apply the appropriate variants and states', 'Apply design tokens', 'Adapt the component to the design context']],
   ['Validate', ['Cross-check usage guidelines', 'Verify visual and behavioral consistency', 'Check accessibility requirements', 'Resolve deviations from the system']]
 ]
+
+const auditSystems = [
+  { name: 'Apple HIG', logo: SiApple, categories: appleCatalog, scope: 'Unique topics in the HIG Components indexes. Other HIG sections and individual variants are outside this count.', source: 'https://developer.apple.com/design/human-interface-guidelines/components' },
+  { name: 'IBM Carbon', label: 'Carbon', logo: SiIbm, entries: carbonCatalog, scope: 'Core component index. Foundations, patterns, and extended libraries are outside this count.', source: 'https://www.carbondesignsystem.com/components/overview' },
+  { name: 'Fluent 2', logo: SiMicrosoft, entries: fluentCatalog, scope: 'Web React component index. Other platform catalogs are outside this count.', source: 'https://fluent2.microsoft.design/components/web/react' },
+  { name: 'Atlassian', logo: SiAtlassian, categories: atlassianCatalog, scope: 'Includes primitives. The repeated Dropdown menu entry, category overview, separate libraries, tooling, and deprecated section are outside this count.', source: 'https://atlassian.design/components' },
+  { name: 'Cloudscape', logo: SiAmazonaws, categories: cloudscapeCatalog, scope: '87 standalone entries and 23 grouped entries. Alphabetical ranges organize the standalone entries. Group overviews, legacy charts, and the atomic table examples page are outside this count.', source: 'https://cloudscape.design/components/' }
+].map(system => ({
+  ...system,
+  count: system.entries?.length ?? system.categories.reduce((total, [, entries]) => total + entries.length, 0)
+}))
+
+const documented = auditSystems.map(() => 'Documented')
+const notRecorded = '—'
+const auditCapabilities = [
+  ['Documentation search', ...documented],
+  ['Component guidance', ...documented],
+  ['Accessibility guidance', ...documented],
+  ['Separate design assets', ...documented],
+  ['Separate code resources', ...documented],
+  ['AI-accessible system knowledge', notRecorded, 'Via tools', notRecorded, 'Via tools', 'Via tools'],
+  ['AI-assisted UI generation', 'Via tools', 'Via tools', notRecorded, 'Via tools', 'Via tools'],
+  ['Design-time validation', notRecorded, 'Via tools', notRecorded, notRecorded, notRecorded],
+  ['Unified discovery-to-validation workflow', ...auditSystems.map(() => notRecorded)]
+]
+function AuditTable({ label, headers, rows }) {
+  return (
+    <div className={styles.auditTableFrame} role="region" aria-label={label} tabIndex={0}>
+      <table className={styles.auditTable} aria-label={label}>
+        <thead>
+          <tr>{headers.map(header => <th key={header} scope="col">{header}</th>)}</tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, ...cells]) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              {cells.map((cell, index) => <td key={headers[index + 1]}>{cell}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function AuditCatalogEntry({ name, count, logo: Logo, categories, entries, scope, open, setOpen }) {
+  const previewId = useId()
+  const triggerRef = useRef(null)
+  const label = (
+    <>
+      <strong>{count}</strong>
+      <span className={styles.auditCatalogLabel}>
+        <span className={styles.auditLogo} aria-hidden="true"><Logo focusable="false" /></span>
+        {name}
+      </span>
+    </>
+  )
+
+  return (
+    <li
+      onPointerEnter={event => { if (event.pointerType === 'mouse') setOpen(true) }}
+      onPointerLeave={event => { if (event.pointerType === 'mouse') setOpen(false) }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          setOpen(false)
+          triggerRef.current.focus()
+        }
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.auditCatalogTrigger}
+        aria-expanded={open}
+        aria-controls={previewId}
+        onClick={event => setOpen(current => event.detail && event.nativeEvent.pointerType === 'mouse' ? true : !current)}
+      >
+        {label}
+      </button>
+      <div
+        id={previewId}
+        className={styles.auditCatalogPreview}
+        data-open={open}
+        role="region"
+        aria-label={`${name} component catalog`}
+        aria-hidden={!open}
+        tabIndex={open ? 0 : -1}
+      >
+        <h4 className={styles.auditCatalogTitle}>{name} component catalog</h4>
+        <p>{count} catalog entries · {categories ? `${categories.length} groups` : 'Alphabetical index'}</p>
+        {entries ? (
+          <ol className={styles.auditCatalogFlat}>
+            {entries.map((entry, index) => <li key={entry} style={{ '--catalog-order': index }}>{entry}</li>)}
+          </ol>
+        ) : (
+        <ul className={styles.auditCatalogCategories}>
+          {categories.map(([category, entries], index) => (
+            <li key={category} style={{ '--catalog-order': index }}>
+              <h4>{category} <span>{entries.length}</span></h4>
+              <ol start={1 + categories.slice(0, index).reduce((total, [, items]) => total + items.length, 0)}>
+                {entries.map(entry => <li key={entry}>{entry}</li>)}
+              </ol>
+            </li>
+          ))}
+        </ul>
+        )}
+        <p className={styles.auditLegend}>{scope}</p>
+      </div>
+    </li>
+  )
+}
+
+function CompetitiveAudit() {
+  const [activeCatalog, setActiveCatalog] = useState(null)
+
+  return (
+    <section className={styles.auditPanel} aria-labelledby="apple-competitive-audit">
+      <div className={styles.container}>
+        <header className={styles.auditHeader}>
+          <h2 id="apple-competitive-audit">Competitive analysis</h2>
+          <p><strong>How do designers access and apply design knowledge?</strong></p>
+          <p>Five design systems were compared across seven interaction stages and three dimensions: information scale, resource distribution, and capabilities.</p>
+        </header>
+
+        <section className={styles.auditSection} aria-labelledby="audit-method">
+          <h3 id="audit-method">Methodology</h3>
+          <p>A tool-assisted structural audit used the previously mapped workflow to review official catalogs, apply counting rules, and check documented capabilities.{' '}
+            <a className={styles.briefSource} href="https://www.ergonomics.org.uk/static/aea61ee0-bafd-4710-9bf482e0622a2f4e/HF-in-Health-and-Social-Care-eBook-chapter-3.pdf#page=9">CIEHF · Task analysis ↗</a>{' '}
+            <a className={styles.briefSource} href="https://digital.gov/event/2024/06/20/uswds-monthly-call-june-2024/">USWDS · 2024 ↗</a>{' '}
+            <a className={styles.briefSource} href="https://doi.org/10.1145/3544548.3581273">ACM CHI · 2023 ↗</a>
+          </p>
+        </section>
+
+        <section className={styles.auditSection} aria-labelledby="audit-catalog">
+          <h3 id="audit-catalog">Information scale</h3>
+          <ul className={styles.auditCatalog} aria-label="Component-level catalog entries">
+            {auditSystems.map(system => (
+              <AuditCatalogEntry
+                key={system.name}
+                {...system}
+                open={activeCatalog === system.name}
+                setOpen={update => setActiveCatalog(current => {
+                  const isOpen = current === system.name
+                  const next = typeof update === 'function' ? update(isOpen) : update
+                  return next ? system.name : isOpen ? null : current
+                })}
+              />
+            ))}
+          </ul>
+          <p><strong>{auditSystems.reduce((total, { count }) => total + count, 0)} component-level catalog entries</strong> across five design systems, December 2026. Counts exclude duplicate, deprecated, and out-of-scope entries. Apple includes native interfaces and system experiences. Fluent 2 covers Web React. Task effort will be evaluated separately.</p>
+        </section>
+
+        <section className={styles.auditSection} aria-labelledby="audit-resources">
+          <h3 id="audit-resources">Resource distribution</h3>
+          <dl className={styles.auditObservations}>
+            <div><dt>Knowledge</dt><dd>Documentation and usage guidelines.</dd></div>
+            <div><dt>Assets</dt><dd>Design resources and Figma libraries.</dd></div>
+            <div><dt>Code</dt><dd>Platform frameworks, React packages, and examples.</dd></div>
+          </dl>
+          <p>All five systems provide these three resource types. The task determines how often designers need to move between them.</p>
+        </section>
+
+        <section className={styles.auditSection} aria-labelledby="audit-capabilities">
+          <h3 id="audit-capabilities">Capability comparison</h3>
+          <AuditTable label="Documented capabilities across five systems" headers={['Capability', ...auditSystems.map(({ name, label }) => label ?? name)]} rows={auditCapabilities} />
+          <p className={styles.auditLegend}>Documented · Via tools = associated tooling · — = unconfirmed. Findings are based on documentation review.</p>
+          <div className={styles.auditSourceLinks} aria-label="Official design system sources">
+            {auditSystems.map(({ name, source }) => (
+              <a key={name} className={styles.briefSource} href={source}>{name} ↗</a>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.auditSection} aria-labelledby="audit-observations">
+          <h3 id="audit-observations">Key findings</h3>
+          <dl className={styles.auditObservations}>
+            <div><dt>Access · Discover</dt><dd>Designers look across catalogs and documentation to find relevant guidance.</dd></div>
+            <div><dt>Interpret · Evaluate</dt><dd>Designers translate guidelines into decisions for the task at hand.</dd></div>
+            <div><dt>Retrieve · Adapt · Validate</dt><dd>Designers retrieve and configure components, then check the result against applicable rules.</dd></div>
+          </dl>
+        </section>
+
+        <section className={styles.auditSection} aria-labelledby="audit-opportunity">
+          <h3 id="audit-opportunity">Design opportunity</h3>
+          <p>Bring discovery, interpretation, component application, and validation into one workflow that responds to the designer’s intent.</p>
+        </section>
+
+        <small className={styles.auditOwnership}>All logos belong to their respective owners. This is an educational redesign project.</small>
+      </div>
+    </section>
+  )
+}
+
+function ContextGuidedGeneration() {
+  return (
+    <div className={styles.auditSection}>
+      <h4>Context-guided interface generation</h4>
+      <ol className={styles.auditProcess} aria-label="Context-guided generation flow">
+        <li>Design intent + Markdown guidance</li>
+        <li>AI interprets the request and composes the interface</li>
+        <li>Review the generated interface against applicable rules</li>
+      </ol>
+      <p>Markdown supplies principles, component guidance, and constraints. AI uses them to compose an interface. Guideline adherence is evaluated on the output.</p>
+    </div>
+  )
+}
+
+function GuardrailEvaluation() {
+  return (
+    <div className={styles.auditSection}>
+      <h4>Planned evaluation</h4>
+      <p>Compare a conventional Apple HIG workflow, AI with no predefined design-system context, and AI with Markdown context. Use equivalent tasks and acceptance criteria. Repeat both AI conditions with the same model, tools, and settings.</p>
+      <dl className={styles.auditObservations}>
+        <div><dt>Interaction count</dt><dd>Recorded actions from task start to completion.</dd></div>
+        <div><dt>Context switching</dt><dd>Transitions between predefined tools or resource surfaces.</dd></div>
+        <div><dt>Completion time</dt><dd>Elapsed time to a valid outcome.</dd></div>
+        <div><dt>Guideline adherence</dt><dd>Passed applicable checks ÷ total applicable checks × 100.</dd></div>
+      </dl>
+      <p>Record task success for every run. Interaction reduction is (baseline actions − proposed actions) ÷ baseline actions × 100 when the baseline is greater than zero. Results are pending.</p>
+    </div>
+  )
+}
 
 const topicAnchors = {
   Foundations: 'foundations',
@@ -477,6 +704,55 @@ function Project() {
 
       <CurrentWorkflow />
 
+      <section className={styles.understandingPanel} aria-labelledby="apple-understanding-problem">
+        <h2 id="apple-understanding-problem" className={styles.understandingTitle}>
+          <span>Understanding</span>{' '}
+          <span>the</span>{' '}
+          <em>problem</em>
+        </h2>
+        <div className={styles.understandingFindings}>
+          <div>
+            <h3>Access · Discover</h3>
+            <p>Designers have to piece together scattered guidance and know what to search for. Researchers extracted about <strong>3,390 text entries and 450 images</strong> from 30 Material Design component pages. In USWDS testing, none of seven participants used the name <em>Step Indicator</em> when looking for that component.{' '}
+              <a className={styles.briefSource} href="https://doi.org/10.3390/electronics13071210">UIGuider · 2024 ↗</a>{' '}
+              <a className={styles.briefSource} href="https://digital.gov/event/2024/06/20/uswds-monthly-call-june-2024/">
+                <span className={styles.briefSourceMark} aria-hidden="true"><img src="/images/apple-project/source-uswds.png" alt="" width={12} height={12} /></span>
+                USWDS · 2024 ↗
+              </a>
+            </p>
+          </div>
+          <div>
+            <h3>Interpret · Evaluate · Retrieve</h3>
+            <p>Designers have to infer when a rule applies and check whether the design asset matches its implementation. The UIGuider study found that much of Material Design’s component guidance was implicit. A study of <strong>114 UX practitioners</strong> found mismatches between design and code libraries and difficulty moving systems between tools.{' '}
+              <a className={styles.briefSource} href="https://doi.org/10.3390/electronics13071210">UIGuider · 2024 ↗</a>{' '}
+              <a className={styles.briefSource} href="https://doi.org/10.1145/3544548.3581273"><span className={styles.briefSourceMark} aria-hidden="true"><SiAcm /></span>CHI · 2023 ↗</a>
+            </p>
+          </div>
+          <div>
+            <h3>Adapt · Validate</h3>
+            <p>Designers have to fit existing components to the product and then check the result against the guidelines. Requests for new or improved components made up <strong>37.1%</strong> of issues analyzed in open-source design systems. Google researchers describe manually finding and fixing guideline violations as time-consuming.{' '}
+              <a className={styles.briefSource} href="https://arxiv.org/abs/2205.10713">Design systems study · 2022 ↗</a>{' '}
+              <a className={styles.briefSource} href="https://doi.org/10.1145/3613905.3637135"><span className={styles.briefSourceMark} aria-hidden="true"><SiAcm /></span>Google Research · 2024 ↗</a>
+            </p>
+          </div>
+          <p className={styles.understandingInsight}>Design systems standardize the outcome. Designers still have to find, interpret, adapt, and validate the guidance.</p>
+        </div>
+      </section>
+
+      <CompetitiveAudit />
+
+      <section className={styles.audiencePanel} aria-labelledby="apple-design-audience">
+        <div className={styles.container}>
+          <div className={styles.audienceCopy}>
+            <h2 id="apple-design-audience">Who are we designing for?</h2>
+            <h3>UI/UX and product designers</h3>
+            <p>Designed for those working with established design systems, Guardrail helps translate design intent into interfaces guided by the system’s components, patterns and principles.</p>
+            <p>Reduce the effort of navigating complex design systems, interpreting guidelines and making repetitive decisions, giving designers more room to focus on their creative intent while retaining control over the outcome.</p>
+          </div>
+          <img className={styles.audienceImage} src="/images/apple-project/audience-people.webp" alt="Close-up of a dried flower stem" loading="lazy" decoding="async" width={1000} height={1422} />
+        </div>
+      </section>
+
       <AppleSymbolPanel ref={guidelinePanelRef} redrawRef={guidelineRedrawRef} wireframe />
       <AppleSymbolPanel ref={symbolPanelRef} redrawRef={symbolRedrawRef} />
       <GuardrailVideo />
@@ -500,6 +776,8 @@ function Project() {
                 <ul className={styles.topics}>
                   {topics.map(topic => <li key={topic} id={topicAnchors[topic]}>{topic}</li>)}
                 </ul>
+                {id === 'knowledge' && <ContextGuidedGeneration />}
+                {id === 'interaction' && <GuardrailEvaluation />}
                 {body?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
               </div>
             </section>

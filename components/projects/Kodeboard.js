@@ -53,7 +53,7 @@ const KodeboardModal = ({ isOpen, onClose }) => {
         >
           KODEBOARD
         </Text>
-        <Text fontSize={24} fontWeight={'hairline'} color="gray.700" mb={6}>
+        <Text fontSize="18px" fontWeight={'hairline'} color="gray.700" mb={6}>
           Discover the innovative Kode/Board concept, a multi-layer clipboard at your fingertips.
         </Text>
         <Box borderRadius="lg" mb={6} overflow="hidden">

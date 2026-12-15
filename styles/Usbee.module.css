@@ -32,7 +32,7 @@
   overflow-x: clip;
   background: #f1f8f8;
   color: var(--ink);
-  font-family: 'GT Walsheim', system-ui, sans-serif;
+  font-family: var(--portfolio-body-font);
 }
 
 .demo {
@@ -74,7 +74,7 @@
 }
 
 .heroCopy p {
-  font-size: clamp(24px, 3.1vw, 46px);
+  font-size: var(--portfolio-body-max);
   letter-spacing: -0.025em;
   line-height: 1.15;
   max-width: 25ch;
@@ -273,7 +273,7 @@
 .closing p {
   max-width: 42ch;
   margin-top: clamp(16px, 2vw, 24px);
-  font-size: clamp(17px, 1.5vw, 21px);
+  font-size: clamp(17px, 1.5vw, var(--portfolio-body-max));
   line-height: 1.55;
   color: var(--story-text);
 }

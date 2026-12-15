@@ -9,7 +9,7 @@
   position: relative;
   background: var(--paper);
   color: var(--ink);
-  font-family: 'GT Walsheim', 'Inter', Arial, sans-serif;
+  font-family: var(--portfolio-body-font);
   -webkit-font-smoothing: antialiased;
   isolation: isolate;
 }
@@ -1266,7 +1266,7 @@
   line-height: 0.98;
 }
 .hero .storyCopy p {
-  font-size: clamp(1.125rem, 0.85rem + 0.6vw, 1.5rem);
+  font-size: var(--portfolio-body-max);
   max-width: 34ch;
   line-height: 1.45;
   color: #c1cddd;

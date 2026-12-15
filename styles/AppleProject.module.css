@@ -14,14 +14,6 @@
   font-display: swap;
 }
 
-@font-face {
-  font-family: 'Neue Haas Grotesk Text';
-  src: local('Neue Haas Grotesk Text Pro 55 Roman'), local('NHaasGroteskTXPro-55Rg');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
 .page,
 .locked {
   --paper: #f2f0e9;
@@ -38,7 +30,6 @@
 }
 
 .page {
-  font-family: 'Neue Haas Grotesk Text', 'Neue Haas Grotesk Text Pro', 'Neue Haas Grotesk', 'Helvetica Neue', Arial, sans-serif;
   scroll-margin-top: 0;
 }
 
@@ -256,22 +247,8 @@
   width: min(100%, 33ch);
   margin-inline-start: auto;
   margin-block-start: clamp(1rem, 3svh, 2rem);
-  font-size: clamp(.875rem, 1.25vw, 1.2rem);
+  font-size: clamp(.875rem, 1.25vw, var(--portfolio-body-max));
   line-height: 1.35;
-}
-
-@font-face {
-  font-family: 'Neue Haas Grotesk Display';
-  src: local('Neue Haas Grotesk Display Pro 55 Roman'), local('NHaasGroteskDSPro-55Rg');
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Neue Haas Grotesk Display';
-  src: local('Neue Haas Grotesk Display Pro 75 Bold'), local('NHaasGroteskDSPro-75Bd');
-  font-weight: 700;
-  font-display: swap;
 }
 
 .brief {
@@ -280,7 +257,6 @@
   align-items: start;
   gap: clamp(2rem, 5vw, 5rem);
   padding-block: clamp(3rem, 8vw, 7rem);
-  font-family: 'Neue Haas Grotesk Display', 'Helvetica Neue', Arial, sans-serif;
 }
 
 .briefCopy {
@@ -337,14 +313,14 @@
 
 .briefLead {
   font-family: 'PP Editorial New', Georgia, serif;
-  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-size: var(--portfolio-body-max);
   font-weight: 200;
   font-style: italic;
   text-transform: uppercase;
 }
 
 .briefQuestion {
-  font-size: clamp(1.15rem, 2vw, 1.55rem);
+  font-size: var(--portfolio-body-max);
   font-weight: 700;
 }
 
@@ -818,4 +794,404 @@
   .flowSteps { width: min(100%, 22rem); }
   .flowBubble { width: min(100%, 13rem); }
   .flowStage:not(:last-child)::after { justify-self: start; margin-inline-start: 6rem; }
+}
+
+.understandingPanel {
+  --line: #ffd48b66;
+  display: grid;
+  gap: clamp(1.75rem, 4vw, 4rem);
+  padding: clamp(2rem, 4vw, 5rem);
+  background: #303f34;
+  color: #ffd48b;
+}
+
+.understandingTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .08em .2em;
+  margin: 0;
+  color: #15291c;
+  font-size: 11.65vw;
+  line-height: .86;
+  text-transform: uppercase;
+  text-shadow: 0 -1px #0e2115, 0 1px #ffffff23;
+}
+
+.understandingTitle > span:first-child { flex-basis: 100%; }
+.understandingTitle em { font-weight: inherit; }
+
+.understandingFindings {
+  display: grid;
+  gap: clamp(1.4rem, 2.5vw, 3rem);
+  align-self: center;
+  font-size: 15px;
+  line-height: 1.42;
+}
+
+.page .understandingFindings h3 {
+  margin: 0 0 .45rem;
+  font: 700 .86em / 1.2 var(--portfolio-body-font);
+  letter-spacing: .025em;
+  text-transform: uppercase;
+}
+
+.understandingFindings p { margin: 0; }
+.understandingFindings .briefSource { color: inherit; }
+
+@media (width >= 900px) {
+  .understandingPanel { grid-template-columns: 1fr 3.2fr; }
+
+  .understandingTitle { display: contents; }
+
+  .understandingTitle > span:first-child { grid-area: 1 / 1 / 2 / -1; }
+
+  .understandingTitle > span:nth-child(2) {
+    grid-area: 2 / 1;
+    font-size: 11.5vw;
+  }
+
+  .understandingTitle em {
+    grid-area: 3 / 1 / 4 / -1;
+    justify-self: end;
+    font-size: 21vw;
+    padding-inline-end: .08em;
+  }
+
+  .understandingFindings {
+    grid-area: 2 / 2;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.understandingFindings .understandingInsight {
+  grid-column: 1 / -1;
+  max-width: 36ch;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.understandingFindings .briefSource:not(:has(.briefSourceMark)) { padding-inline: .35rem; }
+
+.auditPanel {
+  --line: #a8ae9d;
+  background: #e8ebdf;
+  color: #26382d;
+  font-size: 16px;
+}
+
+.auditPanel > .container {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 5rem);
+  padding-block: clamp(3.25rem, 8vw, 7rem);
+}
+
+.auditHeader h2 {
+  font-size: clamp(2.65rem, 8vw, 7.5rem);
+  line-height: .96;
+  margin-block-end: 1rem;
+}
+
+.auditSection {
+  display: grid;
+  gap: 1rem;
+}
+
+.auditSection h3 {
+  font-size: clamp(1.6rem, 3.4vw, 3rem);
+  line-height: 1.05;
+}
+
+.auditSection p { max-width: 80ch; }
+
+.auditCatalog {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditCatalog > li {
+  display: grid;
+  gap: .35rem;
+  padding: .9rem 0;
+  border-block-start: 1px solid var(--line);
+}
+
+.auditCatalog > li > strong,
+.auditCatalogTrigger > strong {
+  font: 200 clamp(2.6rem, 5vw, 4.5rem) / 1 'PP Editorial New', Georgia, serif;
+}
+
+.auditCatalogLabel {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.auditLogo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: .4rem;
+  background: #cbd8c5;
+  color: #263e31;
+}
+
+.auditLogo svg { width: 1.05rem; height: 1.05rem; }
+
+.auditOwnership {
+  font-family: var(--portfolio-body-font);
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  color: #576558;
+}
+
+.auditTableFrame {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.auditTableFrame:focus-visible { outline: 2px solid currentColor; }
+
+.auditTable {
+  width: 100%;
+  min-width: 33rem;
+  border-collapse: collapse;
+  font-size: 15px;
+  text-align: left;
+}
+
+.auditTable :is(th, td) {
+  padding: .7rem .85rem;
+  border-block-end: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.auditTable thead { background: #d4dccb; }
+.auditTable:has(th:nth-child(6)) { min-width: 50rem; }
+
+.auditLegend { font-size: 13px; }
+
+.auditObservations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.auditObservations > div {
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--line);
+}
+
+.auditObservations dt { font-weight: 700; }
+.auditObservations dd { margin: .35rem 0 0; }
+
+.auditSourceLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.auditPanel .briefSource { padding-inline: .4rem; }
+
+.auditProcess {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: .65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auditProcess li {
+  padding: .75rem;
+  border: 1px solid var(--line);
+}
+
+
+.auditCatalogTrigger {
+  display: grid;
+  justify-items: start;
+  gap: .35rem;
+  text-align: left;
+}
+
+.auditCatalogTrigger .auditCatalogLabel {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.auditCatalogPreview {
+  position: absolute;
+  z-index: 2;
+  inset: 100% 0 auto;
+  padding: .6rem;
+  border: 1px solid var(--line);
+  background: rgb(241 243 235 / 86%);
+  font-family: var(--portfolio-body-font);
+  font-size: 11px;
+  line-height: 1.22;
+  box-shadow: 0 .75rem 2rem #26382d26;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms ease, visibility 0s linear 280ms;
+}
+
+.auditCatalogPreview[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.auditCatalogCategories {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem .7rem;
+  list-style: none;
+  padding: 0;
+  margin-block: .45rem;
+}
+
+.auditCatalogCategories > li {
+  padding-block-start: .3rem;
+  border-block-start: 1px solid var(--line);
+  opacity: 0;
+  transform: translateX(-.5rem);
+  transition: opacity 240ms ease, transform 240ms ease;
+}
+
+.auditCatalogPreview[data-open='true'] .auditCatalogCategories > li {
+  opacity: 1;
+  transform: translateX(0);
+  transition-duration: 380ms;
+  transition-delay: calc(90ms + var(--catalog-order) * 95ms);
+}
+
+.auditCatalogTitle,
+.auditCatalogCategories h4 {
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.auditCatalogTitle { margin-block-end: .2rem; }
+
+.auditCatalogCategories h4 {
+  display: flex;
+  justify-content: space-between;
+  gap: .4rem;
+  font-size: 10px;
+}
+
+.auditCatalogCategories h4 span { opacity: .72; }
+
+.auditCatalogCategories ol {
+  padding-inline-start: 1.15rem;
+  margin-block-start: .2rem;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  list-style-type: decimal-leading-zero;
+}
+
+.auditCatalogPreview .auditLegend { font-size: 10px; }
+
+.auditCatalogFlat {
+  columns: 1;
+  column-gap: 1.4rem;
+  padding-inline-start: 1.15rem;
+  margin-block: .45rem;
+  list-style-type: decimal-leading-zero;
+  font-variant-numeric: tabular-nums;
+}
+
+.auditCatalogFlat li {
+  break-inside: avoid;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.auditCatalogPreview[data-open='true'] .auditCatalogFlat li {
+  opacity: 1;
+  transition-delay: calc(90ms + var(--catalog-order) * 14ms);
+}
+
+@media (width >= 360px) {
+  .auditCatalogCategories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .auditCatalogFlat { columns: 2; }
+}
+
+@media (width >= 1000px) {
+  .auditCatalogCategories { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .auditCatalogFlat { columns: 4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auditCatalogPreview,
+  .auditCatalogCategories > li,
+  .auditCatalogFlat li { transition: none; }
+}
+
+.audiencePanel {
+  background: #efa72e;
+  color: #202b19;
+}
+
+.audiencePanel > .container {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  align-items: center;
+  gap: clamp(2rem, 8vw, 8rem);
+  min-height: 76svh;
+  padding-block: clamp(3.5rem, 8vw, 7rem);
+}
+
+.audiencePanel h2 {
+  font-size: clamp(2.8rem, 5.7vw, 6rem);
+  line-height: .96;
+  text-wrap: balance;
+  margin-block-end: clamp(1.5rem, 3vw, 2.75rem);
+}
+
+.audiencePanel .audienceCopy h3 {
+  font: 700 13px / 1.2 var(--portfolio-body-font);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-block-end: .65rem;
+}
+
+.audienceCopy p {
+  max-width: 46ch;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.audienceCopy p + p { margin-block-start: .85rem; }
+
+.audienceImage {
+  display: block;
+  justify-self: end;
+  width: min(100%, 26rem);
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: 50% 66%;
+}
+
+@media (width < 720px) {
+  .audiencePanel > .container {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .audienceImage { justify-self: start; }
 }
