@@ -120,10 +120,12 @@ function ScanLine({ horizontal }) {
 export default function AppleSymbolPanel({ ref, redrawRef, wireframe = false }) {
   return (
     <section ref={ref} className={styles.panel} data-guideline-panel={wireframe ? '' : undefined}
-      aria-label={wireframe ? 'Design guidelines shaping a chat wireframe' : 'Assembling a chat interface from design symbols'}>
+      aria-labelledby={wireframe ? 'apple-ai-implementation' : undefined}
+      aria-label={wireframe ? undefined : 'Assembling a chat interface from design symbols'}>
       <div className={styles.backdrop} aria-hidden="true">
         <FlutedShader symbols wireframe={wireframe} redrawRef={redrawRef} />
       </div>
+      {wireframe && <h2 className={styles.implementationTitle} id="apple-ai-implementation" data-implementation-title>AI implementation</h2>}
       <svg className={styles.connections} aria-hidden="true" focusable="false">
         {rows.map(row => <path key={row} pathLength="1" data-prompt-wire />)}
       </svg>
@@ -157,6 +159,7 @@ export default function AppleSymbolPanel({ ref, redrawRef, wireframe = false }) 
 
       <div className={styles.prompt} data-symbol-prompt>
         <span className={styles.visuallyHidden}>{promptText}</span>
+        <span className={styles.promptSizer} aria-hidden="true">{promptText}</span>
         <span data-symbol-typing aria-hidden="true">{promptText}</span>
       </div>
 
@@ -248,6 +251,12 @@ function connectRowsToPrompt(panel, matrix, prompt, rowLines, wires) {
 export function animateVerticalSymbolWires(panel, requestGlassDraw) {
   const matrix = panel.querySelector('[data-symbol-matrix]')
   if (panel.hasAttribute('data-guideline-panel')) {
+    const title = panel.querySelector('[data-implementation-title]')
+    const titleFade = gsap.fromTo(title, { opacity: 1 }, {
+      opacity: 0,
+      ease: 'none',
+      scrollTrigger: { trigger: title, start: 'center 48%', end: 'bottom 32%', scrub: true }
+    })
     const lines = matrix.querySelectorAll('[data-row-line]')
     const icons = Array.from(matrix.querySelector('[data-symbol-grid]').children)
     const measure = () => placeScanSegments(lines, icons, true)
@@ -259,7 +268,11 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
       scrollTrigger: { trigger: matrix, start: 'top 90%', end: 'bottom 50%', scrub: true }
     })
     addScans(timeline, lines, [], icons, true)
-    return () => observer.disconnect()
+    return () => {
+      titleFade.scrollTrigger?.kill()
+      titleFade.revert()
+      observer.disconnect()
+    }
   }
   const prompt = panel.querySelector('[data-symbol-prompt]')
   const labels = panel.querySelectorAll('[data-column-label]')
@@ -367,13 +380,18 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   }
 
   const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: renderText })
+  const title = panel.querySelector('[data-implementation-title]')
+  if (title) {
+    timeline.fromTo(title, { opacity: 0 }, { opacity: 1, duration: .28, ease: 'power2.out' }, 0)
+      .to(title, { opacity: 0, duration: .3, ease: 'power2.in' }, .62)
+  }
   timeline.fromTo(icons, { y: 42, opacity: 0 }, {
     y: 0,
     opacity: 1,
     duration: 0.55,
     ease: 'power2.out',
     stagger: { grid: [4, 4], from: 'start', amount: 0.85 }
-  }, 0.14)
+  }, title ? 1.02 : .14)
     .to(matrix, {
       x: () => matrixInset(rowLines) - matrix.offsetLeft,
       y: () => {

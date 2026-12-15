@@ -1,12 +1,10 @@
 import Head from 'next/head'
-import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useEffect, useId, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
 import { SiAcm, SiAmazon, SiAmazonaws, SiApple, SiAtlassian, SiFigma, SiIbm, SiMicrosoft } from 'react-icons/si'
 import { useRouter } from 'next/router'
-import AppleDesignGallery from '../components/AppleDesignGallery'
 import AppleSymbolPanel, { animateAppleSymbols, animateVerticalSymbolWires } from '../components/AppleSymbolPanel'
 import FlutedShader from '../components/FlutedShader'
 import { appleCatalog, atlassianCatalog, carbonCatalog, cloudscapeCatalog, fluentCatalog } from '../lib/apple-audit-catalogs'
@@ -14,36 +12,6 @@ import { appleScreens } from '../lib/apple-project-media.mjs'
 import styles from '../styles/AppleProject.module.css'
 
 const ApplePasswordModal = dynamic(() => import('../components/ApplePasswordModal'))
-
-// To replace a chapter screenshot with a clip, add video: '/path/to/clip.mp4'.
-const preview = {
-  structure: { screen: 'hig-library', alt: 'Accessibility APIs in the design guidelines library' },
-  knowledge: { screen: 'hig-assistant', alt: 'The AI assistant alongside Apple design guidelines' },
-  interaction: { screen: 'hig-preview', alt: 'An AI conversation alongside a generated interface preview' }
-}
-
-const chapters = [
-  {
-    id: 'context',
-    title: 'Design context',
-    topics: ['Working with the guidelines', 'Questions designers bring']
-  },
-  {
-    id: 'structure',
-    title: 'The design system',
-    topics: ['App structure', 'Foundations', 'Component library']
-  },
-  {
-    id: 'knowledge',
-    title: 'An AI guide to Apple HIG',
-    topics: ['Knowledge base', 'Retrieval', 'Answer design']
-  },
-  {
-    id: 'interaction',
-    title: 'Interaction and evaluation',
-    topics: ['Asking a question', 'Exploring an answer', 'Answer quality']
-  }
-]
 
 const projectTags = ['UI/UX', 'AI', 'Guardrails', 'Design System', 'Generative Design']
 // Regular Glass with a faint rim highlight.
@@ -421,92 +389,492 @@ function CompetitiveAudit() {
   )
 }
 
-function ContextGuidedGeneration() {
+function SolutionArrow({ className }) {
   return (
-    <div className={styles.auditSection}>
-      <h4>Context-guided interface generation</h4>
-      <ol className={styles.auditProcess} aria-label="Context-guided generation flow">
-        <li>Design intent + Markdown guidance</li>
-        <li>AI interprets the request and composes the interface</li>
-        <li>Review the generated interface against applicable rules</li>
-      </ol>
-      <p>Markdown supplies principles, component guidance, and constraints. AI uses them to compose an interface. Guideline adherence is evaluated on the output.</p>
+    <svg className={className} width="12" height="20" viewBox="0 0 12 20" preserveAspectRatio="none" aria-hidden="true">
+      <path fill="currentColor" d="M5 0h2v13h4l-5 7-5-7h4z" />
+    </svg>
+  )
+}
+
+const solutionExamplePrompt = 'show me primary button'
+
+function SolutionPromptPreview() {
+  const [open, setOpen] = useState(false)
+  const [prompt, setPrompt] = useState('')
+  const [fileName, setFileName] = useState('')
+  const [submitted, setSubmitted] = useState(false)
+  const timerRef = useRef(null)
+  const triggerRef = useRef(null)
+  const fileRef = useRef(null)
+  const previewId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    setFileName('')
+    setSubmitted(false)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPrompt(solutionExamplePrompt)
+      return
+    }
+
+    setPrompt('')
+    let length = 0
+    const timer = window.setInterval(() => {
+      length += 1
+      setPrompt(solutionExamplePrompt.slice(0, length))
+      if (length === solutionExamplePrompt.length) window.clearInterval(timer)
+    }, 52)
+    timerRef.current = timer
+    return () => window.clearInterval(timer)
+  }, [open])
+
+  return (
+    <li
+      className={styles.solutionPromptNode}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') setOpen(true) }}
+      onPointerLeave={event => {
+        if (event.pointerType === 'mouse' && !event.currentTarget.contains(document.activeElement)) setOpen(false)
+      }}
+      onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}
+      onKeyDown={event => {
+        if (event.key === 'Escape' && open) {
+          setOpen(false)
+          triggerRef.current.focus()
+        }
+      }}
+    >
+      <button
+        ref={triggerRef}
+        type="button"
+        className={styles.solutionPromptTrigger}
+        aria-expanded={open}
+        aria-controls={previewId}
+        onClick={event => setOpen(current => event.nativeEvent.pointerType === 'mouse' ? true : !current)}
+      >
+        <strong>Designer sets the intent</strong>
+        <span>Ask a design question or describe what to make.</span>
+      </button>
+      <SolutionArrow className={styles.solutionDownArrow} />
+      {open && (
+        <div id={previewId} className={styles.solutionPromptPreview}>
+          <form
+            className={styles.solutionComposer}
+            onSubmit={event => {
+              event.preventDefault()
+              window.clearInterval(timerRef.current)
+              if (prompt.trim()) setSubmitted(true)
+            }}
+          >
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              onChange={event => setFileName(event.target.files[0]?.name ?? '')}
+            />
+            <button type="button" aria-label="Choose reference file" onClick={() => fileRef.current.click()}>+</button>
+            <input
+              aria-label="Example design prompt"
+              type="text"
+              value={prompt}
+              onChange={event => {
+                window.clearInterval(timerRef.current)
+                setPrompt(event.target.value)
+                setSubmitted(false)
+              }}
+            />
+            <button type="submit" aria-label="Enter example prompt">↵</button>
+          </form>
+          {fileName && <p className={styles.solutionComposerStatus}>{fileName}</p>}
+          {submitted && <p className={styles.solutionComposerStatus} role="status">Example prompt submitted</p>}
+        </div>
+      )}
+    </li>
+  )
+}
+
+const solutionPreviews = {
+  tokens: (
+    <dl className={styles.solutionTokenList}>
+      <div><dt><i /> Color</dt><dd><code>#000000</code></dd></div>
+      <div><dt>Type</dt><dd><code>16px / 24px</code></dd></div>
+      <div><dt>Spacing</dt><dd><code>4 · 8 · 16px</code></dd></div>
+      <div><dt>Corner radius</dt><dd><code>0px</code></dd></div>
+    </dl>
+  ),
+  components: (
+    <div className={styles.solutionComponentGrid}>
+      <span className={styles.solutionSampleButton}>Primary button</span>
+      <span>Text field</span>
+      <span>☑ Checkbox</span>
+      <span>Tab <u>Active</u></span>
+      <small>Sizes 24 / 32 / 44px · Radius 0px</small>
+    </div>
+  ),
+  guidelines: (
+    <>
+      <ul className={styles.solutionGuidelineList}>
+        <li>Use a primary button for the main action.</li>
+        <li>Give it a clear, action-led label.</li>
+        <li>Keep keyboard focus visible.</li>
+      </ul>
+      <pre>{'variant: primary\nlabel: "Continue"\nfocusVisible: true'}</pre>
+    </>
+  ),
+  guidance: (
+    <>
+      <div className={styles.solutionAiSignal}><span /><span /><span /></div>
+      <p>AI is checking component guidance</p>
+    </>
+  ),
+  draft: (
+    <>
+      <div className={styles.solutionDraft}><i /><i /><i /></div>
+      <p>AI is composing an interface</p>
+    </>
+  ),
+  canvas: (
+    <>
+      <div className={styles.solutionCanvas}>
+        <div className={styles.solutionSelection}>
+          <span>Continue</span>
+          <i /><i /><i /><i />
+        </div>
+        <span className={styles.solutionCanvasPointer}>↖</span>
+      </div>
+      <p>Move or resize the selected component</p>
+    </>
+  ),
+  review: (
+    <>
+      <p>Does the result match the intent?</p>
+      <div className={styles.solutionDecision}><span>Yes · Keep</span><span>No · Revise</span></div>
+    </>
+  )
+}
+
+function SolutionPreview({ kind }) {
+  return <div className={styles.solutionBlockPreview}>{solutionPreviews[kind]}</div>
+}
+
+function SolutionOverview() {
+  return (
+    <section className={styles.solutionPanel} aria-labelledby="apple-solution">
+      <div className={styles.container}>
+        <div className={styles.solutionCopy}>
+          <h2 id="apple-solution">Solution and ideation</h2>
+          <p className={styles.solutionIntro}>I explored multiple interaction flows and interface layouts through rough wireframes, iterating on how designers could access system knowledge and translate their intent into interfaces. These explorations informed the final interaction model.</p>
+        </div>
+        <div className={styles.solutionDiagram} aria-labelledby="apple-intended-flow">
+          <h3 id="apple-intended-flow">Intelligent design system architecture</h3>
+          <ol className={styles.solutionSteps}>
+            <SolutionPromptPreview />
+            <li className={styles.solutionKnowledge}>
+              <strong>AI retrieves system knowledge</strong>
+              <ul className={styles.solutionResources}>
+                <li tabIndex={0}><strong>Design tokens</strong><span>Color, type, spacing</span><SolutionPreview kind="tokens" /></li>
+                <li tabIndex={0}><strong>Visual components</strong><span>Controls and patterns</span><SolutionPreview kind="components" /></li>
+                <li tabIndex={0}><strong>Guidelines</strong><span>Usage and accessibility</span><SolutionPreview kind="guidelines" /></li>
+              </ul>
+            </li>
+            <li className={styles.solutionBranches}>
+              <div className={styles.solutionNode} tabIndex={0}><SolutionArrow className={styles.solutionBranchArrow} /><strong>Find guidance</strong><span>Review answers and references.</span><SolutionPreview kind="guidance" /></div>
+              <div className={styles.solutionNode} tabIndex={0}><SolutionArrow className={styles.solutionBranchArrow} /><strong>Generate a draft</strong><span>Compose an interface from the intent and guidance.</span><SolutionPreview kind="draft" /></div>
+            </li>
+            <li className={styles.solutionRefine} tabIndex={0}>
+              <SolutionArrow className={styles.solutionIncomingArrow} />
+              <strong>Design canvas</strong>
+              <span>The designer can manually edit the layout, components, and content.</span>
+              <SolutionPreview kind="canvas" />
+              <SolutionArrow className={styles.solutionDownArrow} />
+            </li>
+            <li tabIndex={0}>
+              <strong>Designer reviews the result</strong><span>Keep the changes, edit again, or ask Guardrail to revise.</span>
+              <SolutionPreview kind="review" />
+            </li>
+          </ol>
+          <div className={styles.solutionLoop}>
+            <span aria-hidden="true">↺</span>
+            <span><strong>Feedback loop</strong> · Update the intent or give feedback to start another pass.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+const knowledgeReferences = [
+  ['Naming design decisions', 'I studied semantic naming to describe each property by its meaning, purpose, and application.', [
+    ['Smart Interface Design Patterns', 'https://smart-interface-design-patterns.com/articles/naming-design-tokens/']
+  ]],
+  ['Platform-specific semantics', 'I reviewed Apple’s guidance to understand how color roles, typography, and button hierarchy express intent on the platform.', [
+    ['Apple HIG · Color', 'https://developer.apple.com/design/human-interface-guidelines/color'],
+    ['Typography', 'https://developer.apple.com/design/human-interface-guidelines/typography'],
+    ['Buttons', 'https://developer.apple.com/design/human-interface-guidelines/buttons']
+  ]],
+  ['Scalable design data', 'I explored structured token values, types, and references so design decisions can be reused as the system grows.', [
+    ['Design Tokens Community Group · 2025', 'https://www.w3.org/community/reports/design-tokens/CG-FINAL-format-20251028/']
+  ]],
+  ['Knowledge organization', 'UIGuider explores how structured documentation can help interpret guidelines and detect violations.', [
+    ['UIGuider · 2024', 'https://doi.org/10.3390/electronics13071210']
+  ]],
+  ['AI-readable context', 'Cloudscape exposes documentation in Markdown and JSON for AI-assisted workflows.', [
+    ['AWS Cloudscape · AI Tools Support', 'https://cloudscape.design/get-started/for-developers/ai-tools-support/']
+  ]]
+]
+
+function PrimaryButtonSample() {
+  return <span className={styles.knowledgeButton}>Continue</span>
+}
+
+function SharedComponentDemo() {
+  return (
+    <div className={styles.knowledgeDemo}>
+      <figure className={styles.knowledgeReuse}>
+        <figcaption className={styles.knowledgeReuseSource}>
+          <strong>Shared component</strong><code>Button / Primary</code>
+        </figcaption>
+        <div className={styles.knowledgeReusePaths}>
+          <div className={styles.knowledgeReuseScreen}>
+            <strong>What the designer sees</strong>
+            <PrimaryButtonSample />
+          </div>
+          <div className={styles.knowledgeReuseMachine}>
+            <strong>What AI receives</strong>
+            <div className={styles.knowledgeReuseCode}><code>button.primary.passive</code></div>
+          </div>
+        </div>
+      </figure>
     </div>
   )
 }
 
-function GuardrailEvaluation() {
+const knowledgePalettes = [
+  { label: 'Blue', value: '#0066CC' },
+  { label: 'Violet', value: '#6D38B1' },
+  { label: 'Green', value: '#14664C' }
+]
+
+function KnowledgePaletteExample() {
+  const [palette, setPalette] = useState(knowledgePalettes[0])
+
   return (
-    <div className={styles.auditSection}>
-      <h4>Planned evaluation</h4>
-      <p>Compare a conventional Apple HIG workflow, AI with no predefined design-system context, and AI with Markdown context. Use equivalent tasks and acceptance criteria. Repeat both AI conditions with the same model, tools, and settings.</p>
-      <dl className={styles.auditObservations}>
-        <div><dt>Interaction count</dt><dd>Recorded actions from task start to completion.</dd></div>
-        <div><dt>Context switching</dt><dd>Transitions between predefined tools or resource surfaces.</dd></div>
-        <div><dt>Completion time</dt><dd>Elapsed time to a valid outcome.</dd></div>
-        <div><dt>Guideline adherence</dt><dd>Passed applicable checks ÷ total applicable checks × 100.</dd></div>
-      </dl>
-      <p>Record task success for every run. Interaction reduction is (baseline actions − proposed actions) ÷ baseline actions × 100 when the baseline is greater than zero. Results are pending.</p>
-    </div>
+    <>
+      <div className={styles.knowledgePaletteOptions} role="group" aria-label="Example color palette">
+        {knowledgePalettes.map(option => (
+          <button
+            key={option.label}
+            type="button"
+            aria-pressed={palette === option}
+            onClick={() => setPalette(option)}
+          >
+            <span aria-hidden="true" style={{ backgroundColor: option.value }} />
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <div className={styles.knowledgeTokenTree} style={{ '--knowledge-example-accent': palette.value }}>
+        <p><span>Value</span><code aria-live="polite">{palette.value}</code></p>
+        <p><span>Palette token</span><code>color.accent</code></p>
+        <ul>
+          <li><code>color.background.action</code><PrimaryButtonSample /></li>
+          <li><code>color.text.link</code><span className={styles.knowledgeLink}>Learn more</span></li>
+        </ul>
+      </div>
+    </>
   )
 }
 
-const topicAnchors = {
-  Foundations: 'foundations',
-  'Component library': 'components',
-  Retrieval: 'retrieval',
-  'Answer design': 'generation',
-  'Answer quality': 'evaluation'
+function StructuringDesignKnowledge() {
+  return (
+    <section className={styles.knowledgeChallenge} aria-labelledby="apple-knowledge-challenge">
+      <div className={styles.container}>
+        <header>
+          <p className={styles.challengeLabel}>Challenge 01</p>
+          <h2 id="apple-knowledge-challenge">Structuring design knowledge</h2>
+          <p>I explored design token architectures, semantic naming conventions, and component taxonomies to see how design decisions could be represented as structured data. The goal was to preserve what each decision means and when to apply it, so designers and AI can use the same system knowledge as it grows.</p>
+        </header>
+
+        <div>
+          <h3>Research and references</h3>
+          <ul className={styles.knowledgeReferences}>
+            {knowledgeReferences.map(([title, body, references]) => (
+              <li key={title}>
+                <h4>{title}</h4>
+                <p>{body}</p>
+                <div className={styles.knowledgeSourceLinks}>
+                  {references.map(([source, url]) => <a key={url} className={styles.briefSource} href={url}>{source} ↗</a>)}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <h3>Organizing the information</h3>
+          <div className={styles.knowledgeDiagrams}>
+            <figure>
+              <figcaption><strong>How a token gets its name</strong><span>Start with the broadest category, then add the details that identify the token.</span></figcaption>
+              <div className={styles.knowledgeDirection}>
+                <div className={styles.knowledgeSlope} aria-hidden="true" />
+                <div className={styles.knowledgeDirectionLabels}><span>Generic</span><span>Specific</span></div>
+              </div>
+              <ol className={styles.knowledgeName}>
+                {['type', 'element', 'attribute', 'purpose', 'prominence', 'size', 'speed', 'state', 'index'].map(name => (
+                  <li key={name}><code>[{name}]</code></li>
+                ))}
+              </ol>
+              <a className={styles.briefSource} href="https://medium.com/eightshapes-llc/naming-tokens-in-design-systems-9e86c7444676">Nathan Curtis · EightShapes ↗</a>
+            </figure>
+            <figure>
+              <figcaption><strong>One value, two roles</strong><span>A shared color can serve different parts of an interface.</span></figcaption>
+              <KnowledgePaletteExample />
+              <a className={styles.briefSource} href="https://medium.com/@NateBaldwin/creating-a-flexible-design-token-taxonomy-for-intuits-design-system-81c8ff55c59b">Nate Baldwin · Intuit ↗</a>
+            </figure>
+          </div>
+        </div>
+
+        <div className={styles.knowledgeDecision}>
+          <h3>One knowledge source, two applications</h3>
+          <p><strong>Design decision.</strong> Give shared components specific names such as <code>button.primary.passive</code> so AI can identify and call the exact variant directly. Designers and AI use the same component, and the name keeps lookup lightweight.</p>
+          <SharedComponentDemo />
+        </div>
+      </div>
+    </section>
+  )
 }
 
 const isUnlocked = () => localStorage.getItem('apple_project_unlocked') === 'rollno43'
 
 /* eslint-disable @next/next/no-img-element */
-function LaptopMockup({ screen, alt, video, caption }) {
-  const variants = appleScreens[screen]
-  const [, fallback, width, height] = variants[1]
-  const sizes = '(max-width: 760px) 82vw, (max-width: 1370px) 42vw, 530px'
-  const srcSet = format => variants.map(variant => `${variant[format]} ${variant[2]}w`).join(', ')
+const interactionWireframes = [
+  ['guided-conversation', 'Guided AI conversation', 'Ask a design question and follow links in the AI response to the relevant design guidelines.', 'A sidebar beside a conversation with highlighted links and a wide input area'],
+  ['split-view-canvas', 'Designing with AI', 'Edit the UI directly in the split-view canvas, then ask AI to audit it against the design system.', 'A sidebar and input area alongside a canvas with two stacked frames'],
+  ['component-browser', 'Component browser', 'Browse the design system’s catalog the way you would on the web, inside the app.', 'A sidebar next to a three-by-three grid of component placeholders'],
+  ['inline-suggestions', 'Inline suggestions', 'Scroll through the specific guideline or code reference you need.', 'Text interspersed with reference cards in the main workspace'],
+  ['focused-editor', 'Focused editor', 'Ask for a specific detail and let AI take you to the exact information in context.', 'A blue outline around the referenced area above an action button']
+]
 
+function GuardrailWireframes() {
   return (
-    <figure className={styles.artwork}>
-      <div className={styles.artworkGrid} aria-hidden="true" />
-      <div className={styles.laptop}>
-        <div className={styles.display}>
-          {video ? (
-            <video
-              src={video}
-              aria-label={alt}
-              poster={fallback}
-              controls
-              playsInline
-              preload="none"
-            />
-          ) : (
-            <picture>
-              <source type="image/jxl" sizes={sizes} srcSet={srcSet(0)} />
-              <img
-                src={fallback}
-                srcSet={srcSet(1)}
-                sizes={sizes}
-                width={width}
-                height={height}
-                alt={alt}
-                loading="lazy"
-                fetchPriority="low"
-                decoding="async"
-              />
-            </picture>
-          )}
+    <section className={styles.wireframePanel} aria-labelledby="apple-interaction-wireframes">
+      <div className={styles.container}>
+        <header>
+          <h2 id="apple-interaction-wireframes">Interaction wireframes</h2>
+          <p>I sketched five layouts to explore how designers could ask for guidance, browse components, and work on an interface.</p>
+        </header>
+        <div className={styles.wireframeGallery}>
+          {interactionWireframes.map(([file, title, description, alt]) => (
+            <figure key={file}>
+              <img src={`/images/apple-project/wireframes/${file}.svg`} alt={alt} width={2672} height={1644} loading="lazy" decoding="async" />
+              <figcaption><strong>{title}</strong><p>{description}</p></figcaption>
+            </figure>
+          ))}
         </div>
-        <div className={styles.laptopBase} aria-hidden="true" />
       </div>
-      {caption && <figcaption className={styles.caption}>{caption}</figcaption>}
-    </figure>
+    </section>
   )
 }
 
-function GuardrailVideo() {
+const guardrailInterfaceScreens = [
+  ['pattern-library', 'Design system library', 'A browsable grid of design patterns with a sidebar for foundations, components, and inputs.', 1477],
+  ['guided-conversation', 'Guided AI conversation', 'A conversation workspace with suggested questions about Apple’s Human Interface Guidelines.', 1477],
+  ['design-workspace', 'Design workspace', 'AI conversation and editable canvas side by side, with two alarm app screens on the canvas.', 1327],
+  ['accessibility-overview', 'Documentation', 'The accessibility overview with supporting illustrations and a documentation sidebar.', 1331],
+  ['design-guideline-detail', 'AI-guided reference', 'AI directs the designer to the relevant passage and highlights it in the design system documentation.', 1330],
+  ['accessibility-technologies', 'Documentation', 'A grid of illustrated topics for VoiceOver, Voice Control, Switch Control, and Assistive Access.', 1328]
+]
+
+function GuardrailInterface() {
+  return (
+    <section className={styles.interfacePanel} aria-labelledby="apple-interface-design">
+      <div className={styles.container}>
+        <h2 id="apple-interface-design">Interface design</h2>
+        <div className={styles.interfaceGallery}>
+          {guardrailInterfaceScreens.map(([file, title, alt, height]) => (
+            <figure key={file}>
+              <figcaption>{title}</figcaption>
+              <picture>
+                <source type="image/jxl" srcSet={`/images/apple-project/hero-ui/${file}.jxl`} />
+                <img src={`/images/apple-project/hero-ui/${file}.webp`} alt={alt} width={2400} height={height} loading="lazy" decoding="async" />
+              </picture>
+            </figure>
+          ))}
+        </div>
+        <footer className={styles.interfaceTools}>
+          <h3>Tools and resources</h3>
+          <ul>
+            <li>Xcode</li>
+            <li>Figma</li>
+            <li>Codex</li>
+            <li>Gemini API</li>
+            <li>Apple Design System</li>
+            <li>SF Symbols</li>
+            <li>VS Code</li>
+          </ul>
+        </footer>
+      </div>
+    </section>
+  )
+}
+
+const prototypeCards = [
+  { screen: 'hig-library', title: 'Design system library', description: 'Browse Apple’s design guidelines inside the app.' },
+  { screen: 'hig-assistant', title: 'AI guidance', description: 'Ask a question and see the relevant guidance alongside the response.' },
+  { screen: 'hig-preview', title: 'Design workspace', description: 'Review an AI-generated interface alongside the conversation.' },
+  { screen: 'prototype-guideline-sidebar', title: 'Guidelines in context', description: 'Read relevant colors and component guidance alongside the AI conversation.' },
+  { screen: 'prototype-platform-guidance', title: 'Platform guidance', description: 'Browse platform-specific documentation, including guidance for visionOS.' }
+]
+
+function GuardrailPrototype() {
+  const [selected, setSelected] = useState(0)
+  const [hovered, setHovered] = useState(null)
+  const active = hovered ?? selected
+
+  return (
+    <section className={styles.prototypePanel} aria-labelledby="apple-prototype">
+      <div className={styles.container}>
+        <h2 id="apple-prototype">Prototype</h2>
+        <div className={styles.prototypePills} onPointerLeave={() => setHovered(null)}>
+          {prototypeCards.map(({ screen, title, description }, index) => {
+            const variants = appleScreens[screen]
+            const [jxl, webp, width, height] = variants[1] ?? variants[0]
+            const expanded = active === index
+            return (
+              <button
+                key={screen}
+                type="button"
+                className={styles.prototypePill}
+                data-expanded={expanded}
+                aria-expanded={expanded}
+                onPointerEnter={event => { if (event.pointerType === 'mouse') setHovered(index) }}
+                onFocus={() => setSelected(index)}
+                onClick={() => setSelected(index)}
+              >
+                <picture aria-hidden="true">
+                  <source type="image/jxl" srcSet={jxl} />
+                  <img src={webp} alt="" width={width} height={height} loading="lazy" decoding="async" />
+                </picture>
+                <span className={styles.prototypePillCopy}>
+                  <strong>{title}</strong>
+                  <span className={styles.prototypeDescription} aria-hidden={!expanded}>{description}</span>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function GuardrailVideo({
+  src = '/videos/apple-project/guardrail-loop.mp4',
+  poster = '/images/apple-project/guardrail-loop-poster.webp',
+  label = 'Guardrail design system demonstration',
+  width = 1440,
+  height = 810
+}) {
   const ref = useRef(null)
   const [nearViewport, setNearViewport] = useState(false)
 
@@ -525,17 +893,58 @@ function GuardrailVideo() {
     <video
       ref={ref}
       className={styles.guardrailVideo}
-      src={nearViewport ? '/videos/apple-project/guardrail-loop.mp4' : undefined}
-      poster={nearViewport ? '/images/apple-project/guardrail-loop-poster.webp' : undefined}
-      aria-label="Guardrail design system demonstration"
+      src={nearViewport ? src : undefined}
+      poster={nearViewport ? poster : undefined}
+      aria-label={label}
       autoPlay
       muted
       loop
       playsInline
       preload="none"
-      width={1440}
-      height={810}
+      width={width}
+      height={height}
     />
+  )
+}
+
+function GuardrailReflections() {
+  return (
+    <div className={styles.reflectionPanel}>
+      <div className={styles.container}>
+        <section aria-labelledby="apple-user-testing">
+          <h2 id="apple-user-testing">User testing</h2>
+          <p className={styles.reflectionStatus}>Work in progress</p>
+          <p>The next phase focuses on evaluating how designers interact with the proposed system through representative design tasks.</p>
+          <AuditTable
+            label="Planned user testing criteria"
+            headers={['Evaluation criteria', 'Focus']}
+            rows={[
+              ['Discoverability', 'Ease of accessing relevant design knowledge'],
+              ['Interaction effort', 'Actions and tool switches required'],
+              ['Design accuracy', 'Adherence to applicable guidelines'],
+              ['Creative control', 'Ability to review, edit, and refine outputs']
+            ]}
+          />
+          <p>The goal is to understand whether the proposed interaction model reduces unnecessary effort while preserving the designer’s control over the outcome.</p>
+        </section>
+
+        <section aria-labelledby="apple-challenges-and-learnings">
+          <h2 id="apple-challenges-and-learnings">Challenges &amp; learnings</h2>
+          <p>One of the biggest challenges was structuring design knowledge in a way that both humans and AI could understand. Working on this project gave me a deeper understanding of design systems, scalability, and the relationship between design and engineering.</p>
+          <ul className={styles.reflectionLearnings}>
+            <li><strong>Make design rules explicit.</strong> AI needs clear semantics and constraints to interpret design intent.</li>
+            <li><strong>Balance consistency with flexibility.</strong> Give designers room to make creative decisions within the guidelines.</li>
+            <li><strong>Preserve editability.</strong> Generating an interface is only useful if designers can refine it.</li>
+            <li><strong>Design for scale early.</strong> Consistent naming and structured knowledge make future extensions easier.</li>
+          </ul>
+        </section>
+
+        <section aria-labelledby="apple-takeaway">
+          <h2 id="apple-takeaway">Takeaway</h2>
+          <p>This project changed how I think about design systems. Designers traditionally discover, interpret, and apply system knowledge themselves. With AI, the system becomes something they can talk to, ask for guidance, and create alongside.</p>
+        </section>
+      </div>
+    </div>
   )
 }
 
@@ -559,8 +968,8 @@ function Project() {
     }, ({ conditions }) => {
       if (!conditions.motion) return
       const panels = [
-        [guidelinePanelRef.current, guidelineRedrawRef, '+=710%'],
-        [symbolPanelRef.current, symbolRedrawRef, '+=900%']
+        [guidelinePanelRef.current, guidelineRedrawRef],
+        [symbolPanelRef.current, symbolRedrawRef]
       ]
       if (!conditions.desktop || conditions.shortTouch) {
         const cleanups = panels.map(([panel, redraw]) => animateVerticalSymbolWires(panel, () => redraw.current?.()))
@@ -588,15 +997,15 @@ function Project() {
       })
       intro.to({ hold: 0 }, { hold: 1, duration: 0.2 })
 
-      const scenes = panels.map(([panel, redraw, end]) => {
+      const scenes = panels.map(([panel, redraw]) => {
+        const track = panel.parentElement
         const scene = animateAppleSymbols(panel, () => redraw.current?.())
         ScrollTrigger.create({
-          trigger: panel,
+          trigger: track,
           animation: scene.timeline,
           start: 'top top',
-          end,
-          pin: true,
-          scrub: true,
+          end: () => `+=${track.offsetHeight - panel.offsetHeight}`,
+          scrub: panel === guidelinePanelRef.current ? 0.18 : true,
           invalidateOnRefresh: true
         })
         return scene
@@ -753,49 +1162,32 @@ function Project() {
         </div>
       </section>
 
-      <AppleSymbolPanel ref={guidelinePanelRef} redrawRef={guidelineRedrawRef} wireframe />
-      <AppleSymbolPanel ref={symbolPanelRef} redrawRef={symbolRedrawRef} />
-      <GuardrailVideo />
+      <SolutionOverview />
+      <StructuringDesignKnowledge />
 
-      <div className={styles.container}>
-        <div className={styles.workHeading}>
-          <h2 id="apple-case-study">The case study</h2>
-          <nav className={styles.chapters} aria-label="Project chapters">
-            {chapters.map(({ id, title }) => (
-              <a key={id} href={'#' + id}>{title}<span aria-hidden="true">↘</span></a>
-            ))}
-          </nav>
-        </div>
-
-        <div className={styles.story} aria-labelledby="apple-case-study">
-          {chapters.map(({ id, title, topics, body, video, caption }) => (
-            <section className={styles.section} key={id} id={id} aria-labelledby={id + '-heading'}>
-              <h3 id={id + '-heading'}>{title}</h3>
-              <div className={styles.sectionBody}>
-                {preview[id] && <LaptopMockup {...preview[id]} video={video} caption={caption} />}
-                <ul className={styles.topics}>
-                  {topics.map(topic => <li key={topic} id={topicAnchors[topic]}>{topic}</li>)}
-                </ul>
-                {id === 'knowledge' && <ContextGuidedGeneration />}
-                {id === 'interaction' && <GuardrailEvaluation />}
-                {body?.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
-              </div>
-            </section>
-          ))}
-        </div>
-
+      <div className={styles.guidelineScene}>
+        <AppleSymbolPanel ref={guidelinePanelRef} redrawRef={guidelineRedrawRef} wireframe />
       </div>
+      <div className={styles.symbolScene}>
+        <AppleSymbolPanel ref={symbolPanelRef} redrawRef={symbolRedrawRef} />
+      </div>
+      <GuardrailWireframes />
+      <GuardrailInterface />
+      <GuardrailVideo />
+      <GuardrailPrototype />
+      <GuardrailVideo
+        src="/videos/apple-project/guardrail-reference.mp4"
+        poster="/images/apple-project/guardrail-reference-poster.webp"
+        label="Guardrail locating the relevant passage in Apple’s Human Interface Guidelines"
+        width={1814}
+        height={1020}
+      />
 
-      <AppleDesignGallery />
+      <GuardrailReflections />
 
-      <section className={styles.projectEnd} aria-labelledby="apple-project-end">
-        <h2 id="apple-project-end">More selected work</h2>
-        <Link href="/#selected-projects">Explore projects <span aria-hidden="true">↗</span></Link>
+      <section className={styles.thankYouPanel} aria-labelledby="apple-thank-you">
+        <h2 id="apple-thank-you">Thank you</h2>
       </section>
-      <footer className={`${styles.container} ${styles.footer}`}>
-        <Link href="/#selected-projects">← All projects</Link>
-        <a href="#overview">Back to top ↑</a>
-      </footer>
     </main>
   )
 }

@@ -46,6 +46,35 @@
   background: linear-gradient(100deg, #f2effb38, #fff5ee40 55%, transparent 88%);
 }
 
+.panel .implementationTitle {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--symbol-gutter);
+  inset-inline-start: var(--symbol-gutter);
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  line-height: 1.05;
+  pointer-events: none;
+}
+
+.panel[data-symbol-motion] .implementationTitle {
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+@media (width < 781px), (max-height: 499px) and (hover: none) {
+  .panel .implementationTitle {
+    position: relative;
+    inset: auto;
+    display: grid;
+    place-items: center;
+    min-height: 45svh;
+    text-align: center;
+  }
+}
+
 .connections {
   display: none;
   position: absolute;
@@ -199,7 +228,7 @@
 
 .prompt {
   position: relative;
-  display: flex;
+  display: grid;
   align-items: center;
   min-height: 4.6rem;
   padding: .8rem clamp(.75rem, 1.6vw, 1.4rem);
@@ -211,6 +240,11 @@
   font-weight: 200;
   line-height: 1.12;
 }
+
+.promptSizer,
+.prompt [data-symbol-typing] { grid-area: 1 / 1; }
+
+.promptSizer { visibility: hidden; }
 
 .panel[data-symbol-motion] .prompt,
 .panel[data-symbol-motion] .device {

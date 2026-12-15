@@ -1,0 +1,43 @@
+<svg width="2672" height="1644" viewBox="0 0 2672 1644" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="2672" height="1644" rx="33.1349" fill="white"/>
+<g clip-path="url(#clip0_656_1406)">
+<rect width="580.524" height="1643.49" fill="#E9EBEE"/>
+<rect x="579.199" width="1.3254" height="1643.49" fill="#D0D2D6"/>
+<path d="M224 59C224 35.2518 243.252 16 267 16H336C359.748 16 379 35.2518 379 59V59C379 82.7482 359.748 102 336 102H267C243.252 102 224 82.7482 224 59V59Z" fill="#777777"/>
+<path d="M28 160.5C28 146.417 39.4167 135 53.5 135H530.5C544.583 135 556 146.417 556 160.5V160.5C556 174.583 544.583 186 530.5 186H53.5C39.4167 186 28 174.583 28 160.5V160.5Z" fill="#777777"/>
+<rect x="28" y="260" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<path d="M401 59C401 35.2518 420.252 16 444 16H513C536.748 16 556 35.2518 556 59V59C556 82.7482 536.748 102 513 102H444C420.252 102 401 82.7482 401 59V59Z" fill="#777777"/>
+</g>
+<g clip-path="url(#clip1_656_1406)">
+<rect width="580.524" height="1643.49" fill="#E9EBEE"/>
+<rect x="579.199" width="1.3254" height="1643.49" fill="#D0D2D6"/>
+<path d="M224 59C224 35.2518 243.252 16 267 16H336C359.748 16 379 35.2518 379 59V59C379 82.7482 359.748 102 336 102H267C243.252 102 224 82.7482 224 59V59Z" fill="#777777"/>
+<path d="M28 160.5C28 146.417 39.4167 135 53.5 135H530.5C544.583 135 556 146.417 556 160.5V160.5C556 174.583 544.583 186 530.5 186H53.5C39.4167 186 28 174.583 28 160.5V160.5Z" fill="#777777"/>
+<rect x="28" y="260" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="327" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="395" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="462" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="529" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="596" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="664" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="28" y="731" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<path d="M401 59C401 35.2518 420.252 16 444 16H513C536.748 16 556 35.2518 556 59V59C556 82.7482 536.748 102 513 102H444C420.252 102 401 82.7482 401 59V59Z" fill="#777777"/>
+</g>
+<rect x="676" y="488" width="528" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="676" y="209" width="1813" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="676" y="302" width="1813" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="676" y="981" width="1813" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="676" y="1074" width="1813" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="676" y="395" width="1813" height="51" rx="10" fill="#BFBFBF"/>
+<rect x="994" y="593" width="541" height="333" rx="40" fill="#BFBFBF"/>
+<rect x="1630" y="593" width="541" height="333" rx="40" fill="#BFBFBF"/>
+<rect x="1312" y="1176" width="541" height="333" rx="40" fill="#BFBFBF"/>
+<defs>
+<clipPath id="clip0_656_1406">
+<rect width="580.524" height="1643.49" fill="white"/>
+</clipPath>
+<clipPath id="clip1_656_1406">
+<rect width="580.524" height="1643.49" fill="white"/>
+</clipPath>
+</defs>
+</svg>
