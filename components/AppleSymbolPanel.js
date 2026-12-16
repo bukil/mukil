@@ -160,7 +160,7 @@ export default function AppleSymbolPanel({ ref, redrawRef, wireframe = false }) 
       <div className={styles.prompt} data-symbol-prompt>
         <span className={styles.visuallyHidden}>{promptText}</span>
         <span className={styles.promptSizer} aria-hidden="true">{promptText}</span>
-        <span data-symbol-typing aria-hidden="true">{promptText}</span>
+        <span data-symbol-typing aria-hidden="true" />
       </div>
 
       {wireframe ? <WireframePreview /> : <ChatPreview />}
@@ -250,6 +250,22 @@ function connectRowsToPrompt(panel, matrix, prompt, rowLines, wires) {
 
 export function animateVerticalSymbolWires(panel, requestGlassDraw) {
   const matrix = panel.querySelector('[data-symbol-matrix]')
+  const prompt = panel.querySelector('[data-symbol-prompt]')
+  const typing = prompt.querySelector('[data-symbol-typing]')
+  const typingProgress = { length: 0 }
+  const revealPrompt = gsap.to(typingProgress, {
+    length: promptText.length,
+    duration: 1.05,
+    ease: 'none',
+    snap: { length: 1 },
+    onUpdate: () => { typing.textContent = promptText.slice(0, typingProgress.length) },
+    scrollTrigger: { trigger: prompt, start: 'top 92%', once: true }
+  })
+  const resetPrompt = () => {
+    revealPrompt.scrollTrigger?.kill()
+    revealPrompt.kill()
+    typing.textContent = ''
+  }
   if (panel.hasAttribute('data-guideline-panel')) {
     const title = panel.querySelector('[data-implementation-title]')
     const titleFade = gsap.fromTo(title, { opacity: 1 }, {
@@ -271,10 +287,10 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
     return () => {
       titleFade.scrollTrigger?.kill()
       titleFade.revert()
+      resetPrompt()
       observer.disconnect()
     }
   }
-  const prompt = panel.querySelector('[data-symbol-prompt]')
   const labels = panel.querySelectorAll('[data-column-label]')
   const wires = panel.querySelectorAll('[data-prompt-wire]')
 
@@ -310,6 +326,7 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
   })
 
   return () => {
+    resetPrompt()
     observer.disconnect()
     delete panel.dataset.symbolVertical
   }
@@ -320,6 +337,7 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   const icons = Array.from(panel.querySelector('[data-symbol-grid]').children)
   const prompt = panel.querySelector('[data-symbol-prompt]')
   const typing = panel.querySelector('[data-symbol-typing]')
+  const title = panel.querySelector('[data-implementation-title]')
   const device = panel.querySelector('[data-symbol-device]')
   const readout = panel.querySelector('[data-symbol-coordinate]')
   const rowLines = panel.querySelectorAll('[data-row-line]')
@@ -341,8 +359,10 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   const typingProgress = { length: 0 }
   const rollFrames = 22
 
+  typing.textContent = ''
+  gsap.set([prompt, device, ...icons, ...rowLines, ...columnLines, ...rowLabels, ...columnLabels], { opacity: 0 })
+  if (title) gsap.set(title, { opacity: 0 })
   panel.dataset.symbolMotion = ''
-  gsap.set([prompt, device, ...rowLines, ...columnLines, ...rowLabels, ...columnLabels], { opacity: 0 })
   if (slots.length) {
     gsap.set(slots.map(slot => slot.glyph), { opacity: 0 })
     gsap.set(slots.map(slot => slot.placeholder), { opacity: 1 })
@@ -380,10 +400,9 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
   }
 
   const timeline = gsap.timeline({ paused: true, defaults: { ease: 'none' }, onUpdate: renderText })
-  const title = panel.querySelector('[data-implementation-title]')
   if (title) {
-    timeline.fromTo(title, { opacity: 0 }, { opacity: 1, duration: .28, ease: 'power2.out' }, 0)
-      .to(title, { opacity: 0, duration: .3, ease: 'power2.in' }, .62)
+    timeline.to(title, { opacity: 1, duration: .28, ease: 'power2.out' }, .16)
+      .to(title, { opacity: 0, duration: .3, ease: 'power2.in' }, .78)
   }
   timeline.fromTo(icons, { y: 42, opacity: 0 }, {
     y: 0,
@@ -391,7 +410,7 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
     duration: 0.55,
     ease: 'power2.out',
     stagger: { grid: [4, 4], from: 'start', amount: 0.85 }
-  }, title ? 1.02 : .14)
+  }, title ? 1.18 : .14)
     .to(matrix, {
       x: () => matrixInset(rowLines) - matrix.offsetLeft,
       y: () => {
@@ -461,7 +480,7 @@ export function animateAppleSymbols(panel, requestGlassDraw) {
     cleanup() {
       lineObserver.disconnect()
       delete panel.dataset.symbolMotion
-      typing.textContent = promptText
+      typing.textContent = ''
       if (readout) readout.textContent = coordinate(placements.send)
       slots.forEach(({ placeholder }) => { placeholder.textContent = '?' })
       requestGlassDraw()

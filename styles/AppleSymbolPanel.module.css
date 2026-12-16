@@ -246,6 +246,18 @@
 
 .promptSizer { visibility: hidden; }
 
+@media (min-width: 781px) and (prefers-reduced-motion: no-preference) {
+  @media (min-height: 500px), (hover: hover) {
+    .panel:not([data-symbol-motion]) :is(.implementationTitle, .matrix, .prompt, .device) {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promptSizer { visibility: visible; }
+}
+
 .panel[data-symbol-motion] .prompt,
 .panel[data-symbol-motion] .device {
   position: absolute;

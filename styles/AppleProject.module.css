@@ -1035,12 +1035,11 @@
   z-index: 2;
   inset: 100% 0 auto;
   padding: .6rem;
-  border: 1px solid var(--line);
-  background: rgb(241 243 235 / 86%);
+  background: #efa72e;
+  color: #000;
   font-family: var(--portfolio-body-font);
   font-size: 11px;
   line-height: 1.22;
-  box-shadow: 0 .75rem 2rem #26382d26;
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1065,7 +1064,7 @@
 
 .auditCatalogCategories > li {
   padding-block-start: .3rem;
-  border-block-start: 1px solid var(--line);
+  border-block-start: 1px solid #000;
   opacity: 0;
   transform: translateX(-.5rem);
   transition: opacity 240ms ease, transform 240ms ease;
@@ -1093,7 +1092,6 @@
   font-size: 10px;
 }
 
-.auditCatalogCategories h4 span { opacity: .72; }
 
 .auditCatalogCategories ol {
   padding-inline-start: 1.15rem;
@@ -1368,7 +1366,7 @@
   pointer-events: none;
 }
 
-.solutionBranches::after {
+.solutionRefine::after {
   content: '';
   position: absolute;
   top: 100%;
@@ -1379,13 +1377,14 @@
   box-sizing: border-box;
 }
 
-.solutionRefine strong {
-  font-size: 18px;
-}
-
-.solutionSteps > .solutionRefine {
-  min-height: 5.5rem;
-  padding: .85rem;
+.solutionWorkspaceArrow {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: 50%;
+  height: var(--solution-step-gap);
+  translate: -50% 0;
+  color: var(--solution-arrow);
+  pointer-events: none;
 }
 
 .solutionLoop {
@@ -1450,8 +1449,7 @@
   text-align: start;
 }
 
-.solutionPromptTrigger:focus-visible,
-.solutionComposer :is(button, input):focus-visible {
+.solutionPromptTrigger:focus-visible {
   outline: 2px solid #a8a8a8;
   outline-offset: 2px;
 }
@@ -1464,6 +1462,7 @@
   width: min(100%, 18rem);
   padding-block-start: .3rem;
   animation: solution-composer-in 160ms ease both;
+  pointer-events: none;
 }
 
 .solutionComposer {
@@ -1478,27 +1477,22 @@
   font-size: 13px;
 }
 
-.solutionComposer button {
+.solutionComposer > span[aria-hidden='true'] {
+  display: grid;
+  place-items: center;
   aspect-ratio: 1;
-  border-radius: 0;
   background: #fff;
   color: #000;
-  line-height: 1;
 }
 
-.solutionComposer input[type='text'] {
-  min-width: 0;
-  background: transparent;
-  color: inherit;
+.solutionComposerTyping {
+  white-space: nowrap;
+  animation: solution-composer-type 1.15s steps(22, end) both;
 }
 
-.solutionComposerStatus {
-  margin: 0;
-  padding: .3rem .5rem;
-  background: #000;
-  color: #fff;
-  font-size: 12px;
-  overflow-wrap: anywhere;
+@keyframes solution-composer-type {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
 }
 
 @media (width >= 1000px) {
@@ -1518,7 +1512,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .solutionPromptPreview { animation: none; }
+  .solutionPromptPreview,
+  .solutionComposerTyping { animation: none; }
 }
 
 .solutionBlockPreview {
@@ -1613,14 +1608,14 @@
 
 .solutionDraft i { width: 30%; height: 1.15rem; border: 1px solid #fff; background: #000; }
 
-.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i, .solutionDecision span) {
+.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i) {
   animation-name: solution-preview-pulse;
   animation-duration: 1.35s;
   animation-timing-function: ease-in-out;
   animation-iteration-count: infinite;
   animation-direction: alternate;
 }
-.solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i, .solutionDecision span):nth-child(2) { animation-delay: .2s; }
+.solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i):nth-child(2) { animation-delay: .2s; }
 .solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i):nth-child(3) { animation-delay: .4s; }
 
 .solutionCanvas {
@@ -2323,4 +2318,87 @@
   text-align: center;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+.solutionChatReply {
+  display: grid;
+  gap: .4rem;
+}
+
+.solutionChatReply u {
+  text-underline-offset: .16em;
+  font-weight: 700;
+}
+
+.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview .solutionChatReply p > span {
+  animation: solution-chat-reveal 110ms ease-out both;
+  animation-delay: calc(var(--chat-part, 0) * 58ms);
+}
+
+.solutionChatToolbar {
+  display: flex;
+  gap: .3rem;
+  margin-block-start: .3rem;
+  padding: .35rem 0 0;
+  border-top: 1px solid #555;
+}
+
+.solutionChatToolbar > span {
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  background: #fff;
+  color: #000;
+  font-size: 13px;
+}
+
+.solutionChatToolbar > span:last-child { margin-inline-start: auto; }
+
+@keyframes solution-chat-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+
+.solutionReviewContext {
+  display: grid;
+  gap: .2rem;
+  padding: .35rem .45rem;
+  border-inline-start: 2px solid #fff;
+  background: #242424;
+}
+
+.solutionReviewContext strong { font-size: 10px; text-transform: uppercase; }
+.solutionReviewContext mark { background: #fff; color: #000; }
+
+.solutionReviewComposer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .3rem;
+  border-top: 1px solid #555;
+  padding-block-start: .35rem;
+}
+
+.solutionReviewComposer > span {
+  padding: .25rem .35rem;
+  background: #242424;
+  color: #c5c5c5;
+}
+
+.solutionReviewComposer > span:last-child {
+  background: #fff;
+  color: #000;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview .solutionDecision > span {
+    animation-name: solution-chat-reveal;
+    animation-duration: 170ms;
+    animation-timing-function: ease-out;
+    animation-fill-mode: both;
+  }
+
+  .solutionDecision > span:nth-child(2) { animation-delay: 90ms; }
+  .solutionDecision > span:nth-child(3) { animation-delay: 180ms; }
 }

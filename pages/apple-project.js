@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
 import { SiAcm, SiAmazon, SiAmazonaws, SiApple, SiAtlassian, SiFigma, SiIbm, SiMicrosoft } from 'react-icons/si'
+import { FiPaperclip } from 'react-icons/fi'
 import { useRouter } from 'next/router'
 import AppleSymbolPanel, { animateAppleSymbols, animateVerticalSymbolWires } from '../components/AppleSymbolPanel'
 import FlutedShader from '../components/FlutedShader'
@@ -397,37 +398,10 @@ function SolutionArrow({ className }) {
   )
 }
 
-const solutionExamplePrompt = 'show me primary button'
-
 function SolutionPromptPreview() {
   const [open, setOpen] = useState(false)
-  const [prompt, setPrompt] = useState('')
-  const [fileName, setFileName] = useState('')
-  const [submitted, setSubmitted] = useState(false)
-  const timerRef = useRef(null)
   const triggerRef = useRef(null)
-  const fileRef = useRef(null)
   const previewId = useId()
-
-  useEffect(() => {
-    if (!open) return
-    setFileName('')
-    setSubmitted(false)
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setPrompt(solutionExamplePrompt)
-      return
-    }
-
-    setPrompt('')
-    let length = 0
-    const timer = window.setInterval(() => {
-      length += 1
-      setPrompt(solutionExamplePrompt.slice(0, length))
-      if (length === solutionExamplePrompt.length) window.clearInterval(timer)
-    }, 52)
-    timerRef.current = timer
-    return () => window.clearInterval(timer)
-  }, [open])
 
   return (
     <li
@@ -452,48 +426,49 @@ function SolutionPromptPreview() {
         aria-controls={previewId}
         onClick={event => setOpen(current => event.nativeEvent.pointerType === 'mouse' ? true : !current)}
       >
-        <strong>Designer sets the intent</strong>
+        <strong>Chat interface</strong>
         <span>Ask a design question or describe what to make.</span>
       </button>
       <SolutionArrow className={styles.solutionDownArrow} />
       {open && (
         <div id={previewId} className={styles.solutionPromptPreview}>
-          <form
-            className={styles.solutionComposer}
-            onSubmit={event => {
-              event.preventDefault()
-              window.clearInterval(timerRef.current)
-              if (prompt.trim()) setSubmitted(true)
-            }}
-          >
-            <input
-              ref={fileRef}
-              type="file"
-              hidden
-              onChange={event => setFileName(event.target.files[0]?.name ?? '')}
-            />
-            <button type="button" aria-label="Choose reference file" onClick={() => fileRef.current.click()}>+</button>
-            <input
-              aria-label="Example design prompt"
-              type="text"
-              value={prompt}
-              onChange={event => {
-                window.clearInterval(timerRef.current)
-                setPrompt(event.target.value)
-                setSubmitted(false)
-              }}
-            />
-            <button type="submit" aria-label="Enter example prompt">↵</button>
-          </form>
-          {fileName && <p className={styles.solutionComposerStatus}>{fileName}</p>}
-          {submitted && <p className={styles.solutionComposerStatus} role="status">Example prompt submitted</p>}
+          <div className={styles.solutionComposer}>
+            <span aria-hidden="true">+</span>
+            <span className={styles.solutionComposerTyping}>show me primary button</span>
+            <span aria-hidden="true">↵</span>
+          </div>
         </div>
       )}
     </li>
   )
 }
 
+const solutionChatWords = [
+  ...'Use a primary button for the main action. See'.split(' '),
+  { reference: 'Buttons ↗' },
+  ...'for guidance on prominence. Keep the label short and action-led. See'.split(' '),
+  { reference: 'Writing ↗' },
+  ...'for guidance on labels.'.split(' ')
+]
+
 const solutionPreviews = {
+  chat: (
+    <div className={styles.solutionChatReply}>
+      <strong>AI response</strong>
+      <p>
+        {solutionChatWords.map((word, index) => (
+          <span key={index} style={{ '--chat-part': index }}>
+            {typeof word === 'string' ? word : <u>{word.reference}</u>}{' '}
+          </span>
+        ))}
+      </p>
+      <div className={styles.solutionChatToolbar} aria-hidden="true">
+        <span title="Add">+</span>
+        <span title="Attach file"><FiPaperclip /></span>
+        <span title="Enter">↵</span>
+      </div>
+    </div>
+  ),
   tokens: (
     <dl className={styles.solutionTokenList}>
       <div><dt><i /> Color</dt><dd><code>#000000</code></dd></div>
@@ -545,16 +520,29 @@ const solutionPreviews = {
       <p>Move or resize the selected component</p>
     </>
   ),
-  review: (
-    <>
-      <p>Does the result match the intent?</p>
-      <div className={styles.solutionDecision}><span>Yes · Keep</span><span>No · Revise</span></div>
-    </>
-  )
+
 }
 
 function SolutionPreview({ kind }) {
   return <div className={styles.solutionBlockPreview}>{solutionPreviews[kind]}</div>
+}
+
+function SolutionReviewPreview() {
+  return (
+    <div className={styles.solutionBlockPreview}>
+      <div className={styles.solutionReviewContext}>
+        <strong>Selected text</strong>
+        <p>“Use a <mark>primary button for the main action</mark>.”</p>
+      </div>
+      <p><strong>AI</strong> · Does this match your intent?</p>
+      <div className={styles.solutionDecision} aria-label="AI-suggested replies">
+        <span>Yes</span><span>No</span><span>Revise</span>
+      </div>
+      <div className={styles.solutionReviewComposer} aria-hidden="true">
+        <span>Message AI…</span><span>↵</span>
+      </div>
+    </div>
+  )
 }
 
 function SolutionOverview() {
@@ -581,16 +569,24 @@ function SolutionOverview() {
               <div className={styles.solutionNode} tabIndex={0}><SolutionArrow className={styles.solutionBranchArrow} /><strong>Find guidance</strong><span>Review answers and references.</span><SolutionPreview kind="guidance" /></div>
               <div className={styles.solutionNode} tabIndex={0}><SolutionArrow className={styles.solutionBranchArrow} /><strong>Generate a draft</strong><span>Compose an interface from the intent and guidance.</span><SolutionPreview kind="draft" /></div>
             </li>
-            <li className={styles.solutionRefine} tabIndex={0}>
-              <SolutionArrow className={styles.solutionIncomingArrow} />
-              <strong>Design canvas</strong>
-              <span>The designer can manually edit the layout, components, and content.</span>
-              <SolutionPreview kind="canvas" />
-              <SolutionArrow className={styles.solutionDownArrow} />
+            <li className={`${styles.solutionBranches} ${styles.solutionRefine}`}>
+              <div className={styles.solutionNode} tabIndex={0}>
+                <SolutionArrow className={styles.solutionWorkspaceArrow} />
+                <strong>Chat interface (output)</strong>
+                <span>Continue in the same chat where you set the intent.</span>
+                <SolutionPreview kind="chat" />
+              </div>
+              <div className={styles.solutionNode} tabIndex={0}>
+                <SolutionArrow className={styles.solutionWorkspaceArrow} />
+                <strong>Design canvas</strong>
+                <span>Manually edit the layout, components, and content.</span>
+                <SolutionPreview kind="canvas" />
+              </div>
             </li>
             <li tabIndex={0}>
-              <strong>Designer reviews the result</strong><span>Keep the changes, edit again, or ask Guardrail to revise.</span>
-              <SolutionPreview kind="review" />
+              <SolutionArrow className={styles.solutionIncomingArrow} />
+              <strong>Chat interface (Designer review)</strong><span>Review the selected context and continue the conversation.</span>
+              <SolutionReviewPreview />
             </li>
           </ol>
           <div className={styles.solutionLoop}>
