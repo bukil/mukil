@@ -347,6 +347,51 @@
   outline: 1px solid #92bbe22b;
   outline-offset: -1px;
 }
+.imagePreview {
+  position: fixed;
+  z-index: 3000;
+  right: 3vw;
+  top: 50%;
+  width: 70vw;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.9);
+  transform-origin: right center;
+  transition: opacity 220ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.imagePreview[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+@starting-style {
+  .imagePreview[data-visible='true'] {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.9);
+  }
+}
+.imagePreview img {
+  display: block;
+  width: min(70vw, calc(76vh * var(--ratio)));
+  height: auto;
+  margin-left: auto;
+  background: #071221;
+  box-shadow: 0 18px 70px #000b;
+}
+.imagePreview strong {
+  display: block;
+  margin-top: 12px;
+  color: white;
+  font: 700 13px/1.4 var(--portfolio-body-font, sans-serif);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: right;
+  text-shadow: 0 1px 6px black;
+}
+@media (prefers-reduced-motion: reduce) {
+  .imagePreview {
+    transition: none;
+  }
+}
 .testingVideo {
   display: block;
   width: 100%;
@@ -355,6 +400,13 @@
 .projectFigure:has(.testingVideo) {
   width: 100%;
   margin-bottom: var(--figure-gap);
+}
+.projectFigure:has(img) figcaption,
+.usageLabel h3 {
+  color: #dce9f8;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 .projectFigure figcaption {
   color: #91a7c1;
@@ -402,8 +454,6 @@
 }
 .usageLabel h3 {
   font-size: 11px;
-  font-weight: 400;
-  letter-spacing: 0;
   margin: 0;
 }
 .usageLabel > span {

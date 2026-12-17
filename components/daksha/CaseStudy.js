@@ -1,3 +1,5 @@
+import { useState } from 'react'
+import { createPortal } from 'react-dom'
 import PortfolioImage from '../PortfolioImage'
 import styles from '../../styles/Daksha.module.css'
 import ExperienceModes from './ExperienceModes'
@@ -16,14 +18,23 @@ function FigurePair({ children }) {
   )
 }
 
-function ProjectFigure({ name, alt, caption, className = '', wide = false }) {
+function ProjectFigure({ name, alt, caption, previewTitle = caption, className = '', wide = false }) {
   const asset = assets[name]
+  const [preview, setPreview] = useState(null)
+  const showPreview = event => {
+    if (event.pointerType !== 'mouse') return
+    setPreview(true)
+  }
+  const hidePreview = () => setPreview(false)
   return (
     <figure
       className={`${styles.projectFigure} ${className}`}
       data-case-reveal
     >
       <PortfolioImage
+        onPointerEnter={showPreview}
+        onPointerLeave={hidePreview}
+        onPointerCancel={hidePreview}
         src={asset.src}
         srcSet={
           asset.variants.length
@@ -45,6 +56,13 @@ function ProjectFigure({ name, alt, caption, className = '', wide = false }) {
         fetchPriority="low"
         decoding="async"
       />
+      {preview !== null && createPortal(
+        <div className={styles.imagePreview} style={{ "--ratio": asset.width / asset.height }} aria-hidden="true" data-visible={preview}>
+          <PortfolioImage src={asset.src} sizes="70vw" alt="" />
+          <strong>{previewTitle}</strong>
+        </div>,
+        document.body
+      )}
       {caption && <figcaption>{caption}</figcaption>}
     </figure>
   )
@@ -125,6 +143,7 @@ export default function CaseStudy({
       >
         <ProjectFigure
           name="mission-organisations"
+          caption="Mission partners"
           alt="Daksha collaboration logos including IIT Bombay, TIFR, Raman Research Institute, IUCAA, and ISRO"
           wide
         />
@@ -151,24 +170,24 @@ export default function CaseStudy({
           <ProjectFigure
             name="mission-literature"
             alt="Daksha mission papers reviewed during research"
-            caption="Mission literature."
+            caption="Mission literature"
           />
           <ProjectFigure
             name="detector-test-bench"
             alt="Detector hardware and electronics at a laboratory workstation"
-            caption="The physical instrument."
+            caption="The physical instrument"
           />
         </FigurePair>
         <FigurePair>
           <ProjectFigure
             name="student-team"
             alt="The Daksha student team at IIT Bombay"
-            caption="The Daksha student team."
+            caption="The Daksha student team"
           />
           <ProjectFigure
             name="lab-research-visit"
             alt="A researcher working at an instrument bench"
-            caption="Research in the lab."
+            caption="Research in the lab"
           />
         </FigurePair>
       </Chapter>
@@ -184,24 +203,24 @@ export default function CaseStudy({
           <ProjectFigure
             name="concept-data-anchoring"
             alt="Sketch of information anchored to a spacecraft component in VR"
-            caption="Information in context."
+            caption="Information in context"
           />
           <ProjectFigure
             name="concept-assembly"
             alt="Sketch of controller-based assembly in VR"
-            caption="Hands-on assembly."
+            caption="Hands-on assembly"
           />
         </FigurePair>
         <FigurePair>
           <ProjectFigure
             name="brand-colour-studies"
             alt="Original Daksha identity and colour explorations"
-            caption="Identity explorations."
+            caption="Identity explorations"
           />
           <ProjectFigure
             name="vr-interface-buttons"
             alt="Solid Home and Satellite View icons with text labels"
-            caption="Interface studies from the VR prototype."
+            caption="VR interface studies"
           />
         </FigurePair>
       </Chapter>
@@ -217,12 +236,12 @@ export default function CaseStudy({
           <ProjectFigure
             name="model-development"
             alt="Exploded Daksha model showing its subassemblies"
-            caption="Exploded model study."
+            caption="Exploded model study"
           />
           <ProjectFigure
             name="model-structure"
             alt="Daksha model showing the internal frame and detector housings"
-            caption="Component hierarchy."
+            caption="Component hierarchy"
           />
         </FigurePair>
       </Chapter>
@@ -238,18 +257,18 @@ export default function CaseStudy({
           <ProjectFigure
             name="navigation-before"
             alt="Earlier VR menu with three mode cards"
-            caption="Earlier menu."
+            caption="Earlier menu"
           />
           <ProjectFigure
             name="navigation-after"
             alt="Revised VR menu with four learning modes"
-            caption="Four distinct entry points."
+            caption="Four distinct entry points"
           />
         </FigurePair>
         <ProjectFigure
           name="ui-navigation-controls"
           alt="Home and Satellite View navigation controls"
-          caption="Navigation within reach."
+          caption="Navigation within reach"
           className={styles.controlsFigure}
         />
       </Chapter>
@@ -269,7 +288,7 @@ export default function CaseStudy({
         <ProjectFigure
           name="prototype-menu"
           alt="The VR prototype’s four mode cards in front of Earth"
-          caption="The orbit-scene menu, captured from the VR prototype."
+          caption="VR orbit menu"
           wide
           className={styles.prototypeFigure}
         />
@@ -291,6 +310,7 @@ export default function CaseStudy({
             <article key={title}>
               <ProjectFigure
                 name={image}
+                previewTitle={title}
                 alt={`${title} interaction space plan, ${size}`}
               />
               <div className={styles.usageLabel}>
@@ -326,7 +346,7 @@ export default function CaseStudy({
         <ProjectFigure
           name="testing-sessions"
           alt="Participants testing the VR prototype with headsets and controllers, with a mirrored screen view"
-          caption="Prototype testing in the lab."
+          caption="Prototype testing in the lab"
           wide
         />
       </Chapter>
