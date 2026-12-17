@@ -259,6 +259,8 @@
   background: var(--line);
 }
 .caseStudy {
+  --column: min(47%, 820px);
+  --figure-gap: clamp(14px, 1.4vw, 22px);
   background: transparent;
   scroll-margin-top: 90px;
 }
@@ -275,7 +277,7 @@
   margin: 28px 0 36px;
 }
 .projectCredits {
-  width: 46%;
+  width: var(--column);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 25px;
@@ -304,69 +306,64 @@
   scroll-margin-top: 70px;
 }
 .caseHeading {
-  width: 47%;
+  width: var(--column);
   margin-bottom: 28px;
 }
 .caseHeading h2 {
+  text-wrap: balance;
   font-size: clamp(34px, 4vw, 65px);
   margin: 22px 0;
 }
 .caseHeading p {
-  max-width: 40ch;
+  max-width: 54ch;
   color: #a8b9ce;
   font-size: 0.9375rem;
   line-height: 1.65;
   margin: 0;
 }
-.figurePair,
-.modelFigureGrid,
-.brandFigureGrid {
-  width: 47%;
+/* Proportional widths give adjacent images the same natural height. */
+.figurePair {
+  width: var(--column);
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--gutter);
+  grid-template-columns: var(--columns);
+  gap: var(--figure-gap);
 }
-.brandFigureGrid {
-  margin-top: 24px;
-  grid-template-columns: 0.7fr 1.3fr;
-  align-items: center;
+.figurePair + .figurePair,
+.controlsFigure {
+  margin-top: var(--figure-gap);
 }
 .projectFigure {
-  width: 47%;
+  width: var(--column);
   margin: 0;
   min-width: 0;
 }
-.figurePair > .projectFigure,
-.modelFigureGrid > .projectFigure,
-.brandFigureGrid .projectFigure {
+.figurePair > .projectFigure {
   width: 100%;
 }
 .projectFigure img {
   display: block;
   width: 100%;
   height: auto;
-  max-height: 290px;
-  object-fit: contain;
-  background: #071221d9;
-  border: 1px solid #92bbe22b;
+  outline: 1px solid #92bbe22b;
+  outline-offset: -1px;
+}
+.testingVideo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.projectFigure:has(.testingVideo) {
+  width: 100%;
+  margin-bottom: var(--figure-gap);
 }
 .projectFigure figcaption {
   color: #91a7c1;
-  font-size: 9px;
-  line-height: 1.5;
-  margin-top: 10px;
-}
-.logoFigure {
-  padding: 14px;
-  background: #fff;
-}
-.logoFigure img {
-  border: 0;
-  max-height: 90px;
-  background: #fff;
+  font-size: 11px;
+  line-height: 1.45;
+  margin-top: 8px;
 }
 .processLine {
-  width: 47%;
+  width: var(--column);
   list-style: none;
   display: flex;
   flex-wrap: wrap;
@@ -384,33 +381,14 @@
   color: var(--accent);
   font-size: 8px;
 }
-.modelFigureGrid img {
-  height: 340px;
-  max-height: 340px;
-}
-.brandFigureGrid .projectFigure:first-child img {
-  max-height: 220px;
-}
-.smallSourceFigure {
-  max-width: 620px;
-}
-.controlsFigure {
-  width: 25%;
-  max-width: 300px;
-  margin-top: 24px;
-}
 .prototypeFigure {
-  width: 38%;
   margin-top: 24px;
-}
-.prototypeFigure img {
-  max-height: 220px;
 }
 .usageGrid {
-  width: 47%;
+  width: var(--column);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--gutter);
+  gap: var(--figure-gap);
 }
 .usageGrid .projectFigure {
   width: 100%;
@@ -434,7 +412,7 @@
   white-space: nowrap;
 }
 .caseEnding {
-  width: 47%;
+  width: var(--column);
   display: flex;
   gap: 20px;
   justify-content: space-between;
@@ -621,7 +599,7 @@
   bottom: 20%;
 }
 .integratedModes {
-  width: 47%;
+  width: var(--column);
   background: transparent;
   border: 0;
 }
@@ -730,15 +708,13 @@
   .caseHeading h2 {
     font-size: 38px;
   }
-  .figurePair,
-  .modelFigureGrid,
-  .brandFigureGrid,
-  .projectFigure,
-  .caseHeading,
-  .integratedModes,
-  .usageGrid,
-  .processLine {
-    width: 48%;
+  .caseStudy {
+    --column: 48%;
+  }
+  .usageLabel {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
   .modeTabs button {
     font-size: 10px;
@@ -809,6 +785,9 @@
     top: 65%;
     width: 90%;
   }
+  .caseStudy {
+    --column: 100%;
+  }
   .caseIntro {
     min-height: 85svh;
     padding-top: 100px;
@@ -846,49 +825,12 @@
     max-width: 35ch;
   }
   .figurePair,
-  .modelFigureGrid,
-  .brandFigureGrid {
-    width: 68%;
+  .usageGrid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-  }
-  .projectFigure {
-    width: 68%;
-  }
-  .projectFigure img {
-    max-height: 280px;
-  }
-  .projectFigure figcaption {
-    font-size: 9px;
-  }
-  .caseSection:is([id='research'], [id='assets'], [id='usage']) > * {
-    margin-left: 0;
-  }
-  .modelFigureGrid img {
-    height: 280px;
-  }
-  .brandFigureGrid {
-    grid-template-columns: 0.8fr 1.2fr;
-    width: 100%;
-    gap: 12px;
-  }
-  .brandFigureGrid .projectFigure:first-child img {
-    max-height: 180px;
-  }
-  .logoFigure {
-    width: 100%;
+    gap: 22px;
   }
   .processLine {
-    width: 100%;
     gap: 16px;
-  }
-  .controlsFigure {
-    width: 65%;
-  }
-  .usageGrid {
-    width: 68%;
-    grid-template-columns: 1fr;
-    gap: 25px;
   }
   .usageLabel h3 {
     font-size: 12px;
@@ -937,7 +879,6 @@
     right: 0;
   }
   .prototypeFigure {
-    width: 68%;
     margin-top: 35px;
   }
   .storyRail {
@@ -1218,8 +1159,8 @@
   top: min(0px, calc(100svh - 860px));
   padding: 85px 0 45px;
 }
-.prototypeSticky .prototypeFigure img {
-  max-height: 130px;
+.prototypeSticky .prototypeFigure {
+  max-width: 231px;
 }
 @media (prefers-reduced-motion: reduce) {
   .caseSection.prototypeRunway {

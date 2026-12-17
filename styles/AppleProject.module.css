@@ -14,8 +14,7 @@
   font-display: swap;
 }
 
-.page,
-.locked {
+.page {
   --paper: #f2f0e9;
   --ink: #232523;
   --line: #b9b9ad;
@@ -1550,7 +1549,7 @@
   outline-offset: 2px;
 }
 
-.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview {
+.solutionSteps :is(:hover, :focus-visible, [data-touch-preview]) > .solutionBlockPreview {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
@@ -1608,7 +1607,7 @@
 
 .solutionDraft i { width: 30%; height: 1.15rem; border: 1px solid #fff; background: #000; }
 
-.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i) {
+.solutionSteps :is(:hover, :focus-visible, [data-touch-preview]) > .solutionBlockPreview :is(.solutionAiSignal span, .solutionDraft i) {
   animation-name: solution-preview-pulse;
   animation-duration: 1.35s;
   animation-timing-function: ease-in-out;
@@ -1658,7 +1657,7 @@
   line-height: 1;
 }
 
-.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview :is(.solutionSelection, .solutionCanvasPointer) {
+.solutionSteps :is(:hover, :focus-visible, [data-touch-preview]) > .solutionBlockPreview :is(.solutionSelection, .solutionCanvasPointer) {
   animation: solution-preview-drag 2.4s ease-in-out infinite;
 }
 
@@ -1673,7 +1672,7 @@
   65% { translate: 2.1rem .55rem; }
 }
 
-.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview .solutionSelection {
+.solutionSteps :is(:hover, :focus-visible, [data-touch-preview]) > .solutionBlockPreview .solutionSelection {
   animation-name: solution-preview-resize;
 }
 
@@ -2330,7 +2329,7 @@
   font-weight: 700;
 }
 
-.solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview .solutionChatReply p > span {
+.solutionSteps :is(:hover, :focus-visible, [data-touch-preview]) > .solutionBlockPreview .solutionChatReply p > span {
   animation: solution-chat-reveal 110ms ease-out both;
   animation-delay: calc(var(--chat-part, 0) * 58ms);
 }
@@ -2392,7 +2391,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .solutionSteps :is(:hover, :focus-visible) > .solutionBlockPreview .solutionDecision > span {
+  .solutionSteps :is(:hover, :focus-visible, [data-touch-preview]) > .solutionBlockPreview .solutionDecision > span {
     animation-name: solution-chat-reveal;
     animation-duration: 170ms;
     animation-timing-function: ease-out;
@@ -2401,4 +2400,30 @@
 
   .solutionDecision > span:nth-child(2) { animation-delay: 90ms; }
   .solutionDecision > span:nth-child(3) { animation-delay: 180ms; }
+}
+
+
+@media (hover: none) and (pointer: coarse) {
+  .auditCatalog > li:has(> .auditCatalogPreview[data-open='true']) { grid-column: 1 / -1; }
+
+  .auditCatalogPreview[data-open='true'] {
+    position: static;
+  }
+
+  .auditCatalogPreview[data-open='false'] { display: none; }
+
+  .solutionSteps :hover:not([data-touch-preview], :focus-visible) > .solutionBlockPreview {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .solutionSteps :hover:not([data-touch-preview], :focus-visible) > .solutionBlockPreview * {
+    animation-name: none;
+  }
+}
+
+@media (width < 781px) and (prefers-reduced-motion: reduce) {
+  .solutionSteps > li,
+  .solutionResources li,
+  .solutionNode { transition: none; }
 }

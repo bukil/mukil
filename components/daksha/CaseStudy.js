@@ -4,11 +4,25 @@ import ExperienceModes from './ExperienceModes'
 import RevealWords from './RevealWords'
 import assets from './project-assets.json'
 
+function FigurePair({ children }) {
+  const columns = children.map(({ props }) => {
+    const { width, height } = assets[props.name]
+    return `${width / height}fr`
+  })
+  return (
+    <div className={styles.figurePair} style={{ '--columns': columns.join(' ') }}>
+      {children}
+    </div>
+  )
+}
+
 function ProjectFigure({ name, alt, caption, className = '', wide = false }) {
   const asset = assets[name]
   return (
-    <figure className={`${styles.projectFigure} ${className}`} data-case-reveal>
-
+    <figure
+      className={`${styles.projectFigure} ${className}`}
+      data-case-reveal
+    >
       <PortfolioImage
         src={asset.src}
         srcSet={
@@ -112,7 +126,6 @@ export default function CaseStudy({
         <ProjectFigure
           name="mission-organisations"
           alt="Daksha collaboration logos including IIT Bombay, TIFR, Raman Research Institute, IUCAA, and ISRO"
-          className={styles.logoFigure}
           wide
         />
         <ol className={styles.processLine}>
@@ -134,7 +147,7 @@ export default function CaseStudy({
         title="Understand the instrument."
         text="Mission papers, laboratory visits, and the Daksha team grounded the experience in the actual satellite."
       >
-        <div className={styles.figurePair}>
+        <FigurePair>
           <ProjectFigure
             name="mission-literature"
             alt="Daksha mission papers reviewed during research"
@@ -145,6 +158,8 @@ export default function CaseStudy({
             alt="Detector hardware and electronics at a laboratory workstation"
             caption="The physical instrument."
           />
+        </FigurePair>
+        <FigurePair>
           <ProjectFigure
             name="student-team"
             alt="The Daksha student team at IIT Bombay"
@@ -155,7 +170,7 @@ export default function CaseStudy({
             alt="A researcher working at an instrument bench"
             caption="Research in the lab."
           />
-        </div>
+        </FigurePair>
       </Chapter>
 
       <Chapter
@@ -165,7 +180,7 @@ export default function CaseStudy({
         title="Learn by exploring."
         text="Anchor information to components. Let learners take the structure apart and put it back together."
       >
-        <div className={styles.figurePair}>
+        <FigurePair>
           <ProjectFigure
             name="concept-data-anchoring"
             alt="Sketch of information anchored to a spacecraft component in VR"
@@ -176,8 +191,8 @@ export default function CaseStudy({
             alt="Sketch of controller-based assembly in VR"
             caption="Hands-on assembly."
           />
-        </div>
-        <div className={styles.brandFigureGrid}>
+        </FigurePair>
+        <FigurePair>
           <ProjectFigure
             name="brand-colour-studies"
             alt="Original Daksha identity and colour explorations"
@@ -188,7 +203,7 @@ export default function CaseStudy({
             alt="Solid Home and Satellite View icons with text labels"
             caption="Interface studies from the VR prototype."
           />
-        </div>
+        </FigurePair>
       </Chapter>
 
       <Chapter
@@ -198,7 +213,7 @@ export default function CaseStudy({
         title="A structure you can inspect."
         text="Satellite assets developed with the Daksha team, balancing technical correctness and visual clarity."
       >
-        <div className={styles.modelFigureGrid}>
+        <FigurePair>
           <ProjectFigure
             name="model-development"
             alt="Exploded Daksha model showing its subassemblies"
@@ -209,7 +224,7 @@ export default function CaseStudy({
             alt="Daksha model showing the internal frame and detector housings"
             caption="Component hierarchy."
           />
-        </div>
+        </FigurePair>
       </Chapter>
 
       <Chapter
@@ -219,7 +234,7 @@ export default function CaseStudy({
         title="Navigation within reach."
         text="The entry menu evolved into four learning modes. Wrist-based controls keep navigation close at hand."
       >
-        <div className={styles.figurePair}>
+        <FigurePair>
           <ProjectFigure
             name="navigation-before"
             alt="Earlier VR menu with three mode cards"
@@ -229,9 +244,8 @@ export default function CaseStudy({
             name="navigation-after"
             alt="Revised VR menu with four learning modes"
             caption="Four distinct entry points."
-            className={styles.smallSourceFigure}
           />
-        </div>
+        </FigurePair>
         <ProjectFigure
           name="ui-navigation-controls"
           alt="Home and Satellite View navigation controls"
@@ -292,9 +306,23 @@ export default function CaseStudy({
         id="testing"
         number="08"
         label="TESTING"
-        title="Testing the experience."
-        text="Headset sessions explored component understanding, navigation, and comfort."
+        title="Testing with the lab and newcomers."
+        text="I tested mostly with Daksha lab members, who checked scientific accuracy and guided revisions. I also observed newcomers and asked both groups about navigation, controls, readability, and VR comfort. Feedback was largely positive. Participants in both groups navigated the experience from start to finish."
       >
+        <figure className={styles.projectFigure} data-case-reveal>
+          <video
+            className={styles.testingVideo}
+            aria-label="Daksha VR headset recording, showing orbit, inspection and assembly"
+            src="/videos/daksha/prototype.mp4"
+            poster="/videos/daksha/prototype.webp"
+            width={1280}
+            height={720}
+            controls
+            playsInline
+            preload="none"
+          />
+          <figcaption>Headset view of orbit, inspection and assembly.</figcaption>
+        </figure>
         <ProjectFigure
           name="testing-sessions"
           alt="Participants testing the VR prototype with headsets and controllers, with a mirrored screen view"

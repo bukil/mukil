@@ -266,6 +266,20 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
     revealPrompt.kill()
     typing.textContent = ''
   }
+  const tiles = Array.from(matrix.querySelector('[data-symbol-grid]').children)
+  const revealGrid = gsap.fromTo(tiles, { opacity: 0, y: 10 }, {
+    opacity: 1,
+    y: 0,
+    duration: .35,
+    stagger: .025,
+    ease: 'power2.out',
+    onUpdate: requestGlassDraw,
+    scrollTrigger: { trigger: matrix, start: 'top 88%', once: true }
+  })
+  const resetGrid = () => {
+    revealGrid.scrollTrigger?.kill()
+    revealGrid.revert()
+  }
   if (panel.hasAttribute('data-guideline-panel')) {
     const title = panel.querySelector('[data-implementation-title]')
     const titleFade = gsap.fromTo(title, { opacity: 1 }, {
@@ -288,6 +302,7 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
       titleFade.scrollTrigger?.kill()
       titleFade.revert()
       resetPrompt()
+      resetGrid()
       observer.disconnect()
     }
   }
@@ -327,6 +342,7 @@ export function animateVerticalSymbolWires(panel, requestGlassDraw) {
 
   return () => {
     resetPrompt()
+    resetGrid()
     observer.disconnect()
     delete panel.dataset.symbolVertical
   }

@@ -1,18 +1,15 @@
 import Head from 'next/head'
-import dynamic from 'next/dynamic'
 import { useEffect, useId, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/dist/ScrollTrigger'
 import { SiAcm, SiAmazon, SiAmazonaws, SiApple, SiAtlassian, SiFigma, SiIbm, SiMicrosoft } from 'react-icons/si'
 import { FiPaperclip } from 'react-icons/fi'
-import { useRouter } from 'next/router'
 import AppleSymbolPanel, { animateAppleSymbols, animateVerticalSymbolWires } from '../components/AppleSymbolPanel'
 import FlutedShader from '../components/FlutedShader'
 import { appleCatalog, atlassianCatalog, carbonCatalog, cloudscapeCatalog, fluentCatalog } from '../lib/apple-audit-catalogs'
 import { appleScreens } from '../lib/apple-project-media.mjs'
 import styles from '../styles/AppleProject.module.css'
 
-const ApplePasswordModal = dynamic(() => import('../components/ApplePasswordModal'))
 
 const projectTags = ['UI/UX', 'AI', 'Guardrails', 'Design System', 'Generative Design']
 // Regular Glass with a faint rim highlight.
@@ -546,6 +543,19 @@ function SolutionReviewPreview() {
 }
 
 function SolutionOverview() {
+  function toggleTouchPreview(event) {
+    if (event.pointerType !== 'touch') return
+    const block = event.target.closest('[tabindex="0"]')
+    if (!block || !event.currentTarget.contains(block)) return
+    const current = event.currentTarget.querySelector('[data-touch-preview]')
+    current?.removeAttribute('data-touch-preview')
+    if (current !== block) {
+      block.focus({ preventScroll: true })
+      block.dataset.touchPreview = ''
+    }
+  }
+
+
   return (
     <section className={styles.solutionPanel} aria-labelledby="apple-solution">
       <div className={styles.container}>
@@ -555,7 +565,15 @@ function SolutionOverview() {
         </div>
         <div className={styles.solutionDiagram} aria-labelledby="apple-intended-flow">
           <h3 id="apple-intended-flow">Intelligent design system architecture</h3>
-          <ol className={styles.solutionSteps}>
+          <ol
+            className={styles.solutionSteps}
+            onPointerUp={toggleTouchPreview}
+            onBlur={event => {
+              if (event.target === event.currentTarget.querySelector('[data-touch-preview]')) {
+                event.target.removeAttribute('data-touch-preview')
+              }
+            }}
+          >
             <SolutionPromptPreview />
             <li className={styles.solutionKnowledge}>
               <strong>AI retrieves system knowledge</strong>
@@ -740,7 +758,6 @@ function StructuringDesignKnowledge() {
   )
 }
 
-const isUnlocked = () => localStorage.getItem('apple_project_unlocked') === 'rollno43'
 
 /* eslint-disable @next/next/no-img-element */
 const interactionWireframes = [
@@ -873,8 +890,20 @@ function GuardrailVideo({
 }) {
   const ref = useRef(null)
   const [nearViewport, setNearViewport] = useState(false)
+  const [manualPlayback, setManualPlayback] = useState(false)
 
   useEffect(() => {
+    const reducedMotion = window.matchMedia('(hover: none) and (prefers-reduced-motion: reduce)')
+    const syncMotion = () => {
+      setManualPlayback(reducedMotion.matches)
+      if (reducedMotion.matches) ref.current?.pause()
+    }
+    syncMotion()
+    reducedMotion.addEventListener('change', syncMotion)
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true)
+      return () => reducedMotion.removeEventListener('change', syncMotion)
+    }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setNearViewport(true)
@@ -882,8 +911,19 @@ function GuardrailVideo({
       }
     }, { rootMargin: '600px 0px' })
     observer.observe(ref.current)
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      reducedMotion.removeEventListener('change', syncMotion)
+    }
   }, [])
+
+  useEffect(() => {
+    if (nearViewport && !manualPlayback && window.matchMedia('(hover: none)').matches) {
+      let active = true
+      ref.current.play().catch(() => { if (active) setManualPlayback(true) })
+      return () => { active = false }
+    }
+  }, [nearViewport, manualPlayback])
 
   return (
     <video
@@ -892,7 +932,8 @@ function GuardrailVideo({
       src={nearViewport ? src : undefined}
       poster={nearViewport ? poster : undefined}
       aria-label={label}
-      autoPlay
+      autoPlay={!manualPlayback}
+      controls={manualPlayback}
       muted
       loop
       playsInline
@@ -1189,18 +1230,10 @@ function Project() {
 }
 
 export default function AppleProject() {
-  const router = useRouter()
-  const [unlocked, setUnlocked] = useState(null)
-  useEffect(() => { setUnlocked(isUnlocked()) }, [])
-
   return (
     <>
       <Head><title>Apple design system | Mukil Kumar</title></Head>
-      {unlocked ? <Project /> : <div className={styles.locked} aria-hidden="true" />}
-      {unlocked === false && <ApplePasswordModal isOpen onClose={() => {
-        if (isUnlocked()) setUnlocked(true)
-        else router.push('/')
-      }} />}
+      <Project />
     </>
   )
 }

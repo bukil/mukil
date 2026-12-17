@@ -21,7 +21,6 @@ import usbeeStyles from '../styles/Usbee.module.css'
 
 const MunselModel = dynamic(() => import('./MunselModel'), { ssr: false })
 const KodeboardModal = dynamic(() => import('./projects/Kodeboard'), { ssr: false })
-const ApplePasswordModal = dynamic(() => import('./ApplePasswordModal'), { ssr: false })
 
 function MunselPreview() {
   const root = useRef(null)
@@ -1919,11 +1918,7 @@ export function ChatGPTCustomSVGGraphic() {
 
 export default function ProjectsGrid({ mt = 0, ...props }) {
   const { isOpen, onOpen, onClose } = useDisclosure()
-  const {
-    isOpen: isAppleOpen,
-    onOpen: onOpenApple,
-    onClose: onCloseApple
-  } = useDisclosure()
+
 
   return (
     <>
@@ -1931,13 +1926,14 @@ export default function ProjectsGrid({ mt = 0, ...props }) {
         <SimpleGrid columns={{ base: 1, md: 2 }} gap={{ base: '20px', md: '24px' }}>
           {/* 1. Intelligent Design System Architecture for Apple HIG (Wide Simple Tile) */}
           <Section data-project-row="" gridColumn={{ base: 'span 1', md: 'span 2' }}>
-            <ProjectPanel
-              title="Intelligent Design System Architecture for Apple HIGs"
-              rightText="AI Design System • AI Governance • Generative AI • Guardrails & Defensive UX • Interaction Design • RAG System"
-              aspectRatio={{ base: '1 / 1', sm: '16 / 9', md: '2.1 / 1' }}
-              customContent={<AppleHIGGraphic />}
-              onClick={onOpenApple}
-            />
+            <NextLink href="/apple-project" prefetch={false} style={{ display: 'block', textDecoration: 'none' }}>
+              <ProjectPanel
+                title="Intelligent Design System Architecture for Apple HIGs"
+                rightText="AI Design System • AI Governance • Generative AI • Guardrails & Defensive UX • Interaction Design • RAG System"
+                aspectRatio={{ base: '1 / 1', sm: '16 / 9', md: '2.1 / 1' }}
+                customContent={<AppleHIGGraphic />}
+              />
+            </NextLink>
           </Section>
 
           {/* 2. Daksha in Orbit */}
@@ -2049,7 +2045,6 @@ export default function ProjectsGrid({ mt = 0, ...props }) {
           </Section>
         </SimpleGrid>
       </Box>
-      {isAppleOpen && <ApplePasswordModal isOpen={isAppleOpen} onClose={onCloseApple} />}
     </>
   )
 }
